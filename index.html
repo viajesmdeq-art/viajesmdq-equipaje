@@ -673,7 +673,45 @@ function restoreJSON(){
  const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!['ViajesMDQ-Luggage-v2','ViajesMDQ-Luggage-v3'].includes(d.format)||!Array.isArray(d.records)||!Array.isArray(d.payments))throw new Error('Formato incorrecto');records=d.records;payments=d.payments;shifts=Array.isArray(d.shifts)?d.shifts:[];expenses=Array.isArray(d.expenses)?d.expenses:[];persistLocal();renderRecords();renderPayments();updateDashboard();if(cloudEnabled)syncCloud();alert('Copia restaurada.')}catch(e){alert('No se pudo restaurar: '+e.message)}};reader.readAsText(file);
 }
 function openCloud(){ $('cloudModal').classList.remove('hidden');try{const c=JSON.parse(localStorage.getItem(CFGKEY)||'{}');$('fbApiKey').value=c.apiKey||'';$('fbAuthDomain').value=c.authDomain||'';$('fbProjectId').value=c.projectId||'';$('fbAppId').value=c.appId||'';$('fbEmail').value=c.email||'';}catch{}}
-function closeCloud(){$('cloudModal').classList.add('hidden')}
+
+async function restoreCloudSession(){
+ try{
+  if(!window.firebase){
+   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+  }
+
+  firebaseApp=window.firebase.apps.length
+   ?window.firebase.app()
+   :window.firebase.initializeApp(firebaseConfig);
+
+  cloudAuth=firebaseApp.auth();
+  cloudDb=firebaseApp.firestore();
+
+  await cloudAuth.setPersistence(
+   window.firebase.auth.Auth.Persistence.LOCAL
+  );
+
+  cloudAuth.onAuthStateChanged(async user=>{
+   if(user){
+    cloudUser=user;
+    cloudEnabled=true;
+    cloudMessage('Sesión de nube recuperada.');
+    updateDashboard();
+   }else{
+    cloudUser=null;
+    cloudEnabled=false;
+    updateDashboard();
+   }
+  });
+
+ }catch(e){
+  console.error('Error al recuperar sesión:',e);
+ }
+   }
+ 
+ function closeCloud(){$('cloudModal').classList.add('hidden')}
 function cloudMessage(t){$('cloudError').textContent=t}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar Firebase. Revisá tu conexión a Internet.'));document.head.appendChild(s)})}
 
