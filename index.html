@@ -189,6 +189,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 
 <script>
 const DBKEY='viajesmdq_luggage_v2_records', PAYKEY='viajesmdq_luggage_v2_payments', EMPKEY='viajesmdq_luggage_v2_employee', CFGKEY='viajesmdq_luggage_v2_firebase', TICKETKEY='viajesmdq_luggage_ticket_counter', SHIFTKEY='viajesmdq_luggage_v2_shifts', EXPENSEKEY='viajesmdq_luggage_v2_expenses';
+ const firebaseConfig = {
+  apiKey: 'AIzaSyCQpzBzuTZs2avT9ILm6ZtOgMPTBbU6XsE',
+  authDomain: 'viajesmdq-equipaje.firebaseapp.com',
+  projectId: 'viajesmdq-equipaje',
+  appId: '1:858063271826:web:18b71ea455224050a2334b'
+};
 let records=[], payments=[], shifts=[], expenses=[], firebaseApp=null, cloudAuth=null, cloudDb=null, cloudUser=null, cloudEnabled=false, editingId=null;
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(Number(n)||0);
