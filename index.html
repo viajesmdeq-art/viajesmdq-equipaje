@@ -676,20 +676,58 @@ function openCloud(){ $('cloudModal').classList.remove('hidden');try{const c=JSO
 function closeCloud(){$('cloudModal').classList.add('hidden')}
 function cloudMessage(t){$('cloudError').textContent=t}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar Firebase. Revisá tu conexión a Internet.'));document.head.appendChild(s)})}
+
 async function connectCloud(){
- const cfg={apiKey:$('fbApiKey').value.trim(),authDomain:$('fbAuthDomain').value.trim(),projectId:$('fbProjectId').value.trim(),appId:$('fbAppId').value.trim(),email:$('fbEmail').value.trim()};
+ const cfg={
+  ...firebaseConfig,
+  email:$('fbEmail').value.trim()
+ };
  const password=$('fbPassword').value;
- if(!cfg.apiKey||!cfg.authDomain||!cfg.projectId||!cfg.appId||!cfg.email||!password){cloudMessage('Completá los cuatro datos del proyecto y el correo y contraseña autorizados.');return}
+
+ if(!cfg.email||!password){
+  cloudMessage('Ingresá el correo y la contraseña autorizados.');
+  return;
+ }
+
  cloudMessage('Conectando…');
+
  try{
-  if(!window.firebase){await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')}
-  firebaseApp=window.firebase.apps.length?window.firebase.app():window.firebase.initializeApp(cfg);
-  cloudAuth=firebaseApp.auth();cloudDb=firebaseApp.firestore();
-  const cred=await cloudAuth.signInWithEmailAndPassword(cfg.email,password);cloudUser=cred.user;
-  localStorage.setItem(CFGKEY,JSON.stringify(cfg));cloudEnabled=true;
-  await syncCloud(true);$('fbPassword').value='';cloudMessage('Conexión correcta. Datos sincronizados.');updateDashboard();
- }catch(e){cloudEnabled=false;cloudMessage('No se pudo conectar: '+(e.message||e)+' Revisá Firebase Authentication, Firestore y las reglas de acceso.');updateDashboard()}
+  if(!window.firebase){
+   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+   await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+  }
+
+  firebaseApp=window.firebase.apps.length
+   ?window.firebase.app()
+   :window.firebase.initializeApp(firebaseConfig);
+
+  cloudAuth=firebaseApp.auth();
+  cloudDb=firebaseApp.firestore();
+
+  await cloudAuth.setPersistence(
+   window.firebase.auth.Auth.Persistence.LOCAL
+  );
+
+  const cred=await cloudAuth.signInWithEmailAndPassword(
+   cfg.email,password
+  );
+
+  cloudUser=cred.user;
+  localStorage.setItem(CFGKEY,JSON.stringify({email:cfg.email}));
+  cloudEnabled=true;
+
+  $('fbPassword').value='';
+  cloudMessage('Conexión correcta. Sesión guardada en este dispositivo. Falta verificar la sincronización.');
+  updateDashboard();
+
+ }catch(e){
+  cloudEnabled=false;
+  cloudMessage('No se pudo conectar: '+(e.message||e));
+  updateDashboard();
+ }
 }
+ 
 async function syncCloud(initial=false){
  if(!cloudEnabled||!cloudDb||!cloudUser){if(!initial)alert('Primero configurá y conectá Firebase.');return}
  try{
