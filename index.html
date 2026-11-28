@@ -697,7 +697,8 @@ async function restoreCloudSession(){
    if(user){
     cloudUser=user;
     cloudEnabled=true;
-    cloudMessage('Sesión de nube recuperada.');
+    await syncCloud(true);
+    cloudMessage('Sesión recuperada y datos de la nube cargados.');
     updateDashboard();
    }else{
     cloudUser=null;
