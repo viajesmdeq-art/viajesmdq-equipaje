@@ -769,6 +769,8 @@ async function connectCloud(){
  
 
 async function syncCloud(initial=false){
+
+async function syncCloud(initial=false){
  if(!cloudEnabled||!cloudDb||!cloudUser){
   if(!initial)alert('Primero configurá y conectá Firebase.');
   return;
@@ -780,12 +782,18 @@ async function syncCloud(initial=false){
    .collection('appdata')
    .doc('luggage');
 
+  const localHasData =
+   records.length>0 ||
+   payments.length>0 ||
+   shifts.length>0 ||
+   expenses.length>0;
+
   const snap=await ref.get();
 
   if(snap.exists){
    const data=snap.data();
 
-   if(initial){
+   if(initial && !localHasData){
     records=Array.isArray(data.records)?data.records:[];
     payments=Array.isArray(data.payments)?data.payments:[];
     shifts=Array.isArray(data.shifts)?data.shifts:[];
@@ -795,32 +803,30 @@ async function syncCloud(initial=false){
     renderRecords();
     renderPayments();
     updateDashboard();
+    renderPaymentSelect();
 
-    cloudMessage('Datos existentes de la nube cargados en este dispositivo.');
+    cloudMessage('Datos existentes de Firebase cargados.');
     return;
    }
-  }else if(initial){
-   cloudMessage('La nube todavía no tiene registros. No se subieron datos automáticamente.');
+
+   if(initial && localHasData){
+    cloudMessage('Hay datos locales y en Firebase. No se modificó ninguno. Se necesita revisar ambos.');
+    return;
+   }
+
+  }else{
+   cloudMessage('Firebase no tiene registros guardados. No se subieron datos para proteger la información local.');
    return;
   }
 
-  await ref.set({
-   records,
-   payments,
-   shifts,
-   expenses,
-   updatedAt:nowISO(),
-   schemaVersion:3
-  });
-
-  cloudMessage('Sincronización completada.');
-  updateDashboard();
+  cloudMessage('Sincronización pausada por protección de datos. Ningún registro fue sobrescrito.');
 
  }catch(e){
-  alert('No se pudo sincronizar con la nube: '+e.message);
-  cloudMessage('Error de sincronización: '+e.message);
+  alert('Error al consultar Firebase: '+e.message);
+  cloudMessage('Error de consulta: '+e.message);
  }
 }
+ 
  
 
 async function disconnectCloud(){
