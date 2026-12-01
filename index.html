@@ -85,6 +85,17 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
   <div id="mdqScanResult" class="notice" aria-live="polite">Esperando un ticket QR.</div>
 </div>
   
+<div class="panel" style="margin:12px 0">
+  <h3>🪪 Recuperar equipaje por DNI</h3>
+  <p class="sub">Escaneá el código PDF417 del documento para buscar los tickets del pasajero.</p>
+  <div class="actions">
+    <button class="primary" onclick="startMDQDniScanner()">🪪 Escanear DNI</button>
+    <button class="secondary" onclick="stopMDQDniScanner()">Cerrar lector DNI</button>
+  </div>
+  <div id="mdqDniReader" style="width:100%;max-width:420px;margin:12px auto"></div>
+  <div id="mdqDniResult" class="notice" aria-live="polite">Esperando lectura del DNI.</div>
+</div>
+  
   <div class="panel">
    <div class="listhead"><h2>Depósito e historial</h2><span class="tag" id="listCount">0 registros</span></div>
    <div class="searchrow">
