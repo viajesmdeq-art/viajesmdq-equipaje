@@ -1083,7 +1083,139 @@ async function startMDQScanner(stage = 'passenger') {
     await stopMDQScanner();
   }
  }
-         
+ 
+let mdqDniReaderEngine = null;
+let mdqDniControls = null;
+
+async function stopMDQDniScanner() {
+  if (mdqDniControls) {
+    mdqDniControls.stop();
+    mdqDniControls = null;
+  }
+
+  if (mdqDniReaderEngine) {
+    mdqDniReaderEngine.reset();
+    mdqDniReaderEngine = null;
+  }
+
+  const reader = document.getElementById('mdqDniReader');
+  if (reader) reader.innerHTML = '';
+}
+
+async function startMDQDniScanner() {
+  const output = document.getElementById('mdqDniResult');
+  const container = document.getElementById('mdqDniReader');
+
+  try {
+    await stopMDQScanner();
+    await stopMDQDniScanner();
+
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error('La cámara necesita HTTPS y un navegador compatible.');
+    }
+
+    if (!window.ZXing) {
+      output.textContent = 'Cargando lector de documentos...';
+
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+        script.onload = resolve;
+        script.onerror = () => reject(
+          new Error('No se pudo cargar el lector PDF417.')
+        );
+        document.head.appendChild(script);
+      });
+    }
+
+    if (!window.ZXing.BrowserPDF417Reader) {
+      throw new Error('El lector PDF417 no está disponible.');
+    }
+
+    const video = document.createElement('video');
+    video.id = 'mdqDniVideo';
+    video.style.width = '100%';
+    video.setAttribute('playsinline', 'true');
+    container.appendChild(video);
+
+    mdqDniReaderEngine = new window.ZXing.BrowserPDF417Reader();
+
+    output.textContent = 'Cámara activa. Apuntá al código PDF417 del DNI.';
+
+    await mdqDniReaderEngine.decodeFromVideoDevice(
+      undefined,
+      video,
+      (result, error, controls) => {
+        if (controls) mdqDniControls = controls;
+
+        if (result) {
+          const contenido = result.getText();
+          stopMDQDniScanner();
+          buscarEquipajePorDNI(contenido);
+        }
+      }
+    );
+
+  } catch (e) {
+    console.error('Error lector DNI:', e);
+    output.textContent = 'No se pudo abrir el lector: ' + e.message;
+    await stopMDQDniScanner();
+  }
+}
+
+function buscarEquipajePorDNI(contenido) {
+  const output = document.getElementById('mdqDniResult');
+
+  const candidatos = [...new Set(
+    String(contenido).match(/\d{7,8}/g) || []
+  )];
+
+  const coincidencias = records.filter(r =>
+    candidatos.includes(String(r.dni || '').replace(/\D/g, ''))
+  );
+
+  if (!coincidencias.length) {
+    output.textContent =
+      'No se encontraron equipajes asociados a los números detectados. Revisá el documento y los datos registrados.';
+    return;
+  }
+
+  const grupos = {};
+
+  coincidencias.forEach(r => {
+    const key = r.groupCode || r.ticketCode || r.id;
+    if (!grupos[key]) grupos[key] = [];
+    grupos[key].push(r);
+  });
+
+  output.textContent = '';
+
+  const heading = document.createElement('strong');
+  heading.textContent = 'Equipajes encontrados:';
+  output.appendChild(heading);
+
+  Object.entries(grupos).forEach(([grupo, items]) => {
+    const section = document.createElement('div');
+    section.style.marginTop = '12px';
+
+    const title = document.createElement('p');
+    title.textContent =
+      items[0].passenger + ' · Grupo: ' + grupo;
+    section.appendChild(title);
+
+    items.forEach(r => {
+      const line = document.createElement('p');
+      line.textContent =
+        'Ticket ' + r.ticket + ' · ' +
+        r.kind + ' · ' +
+        (r.status === 'stored' ? 'EN DEPÓSITO' : 'ENTREGADO');
+      section.appendChild(line);
+    });
+
+    output.appendChild(section);
+  });
+ }
+                        
 async function stopMDQScanner() {
   if (!mdqScanner) return;
   const scanner = mdqScanner;
