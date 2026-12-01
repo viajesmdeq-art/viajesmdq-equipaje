@@ -933,9 +933,10 @@ async function connectCloud(){
 }
  
 
+
 async function syncCloud(initial=false){
  if(!cloudEnabled||!cloudDb||!cloudUser){
-  if(!initial)alert('Primero configurá y conectá Firebase.');
+  if(!initial) alert('Primero configurá y conectá Firebase.');
   return;
  }
 
@@ -945,50 +946,91 @@ async function syncCloud(initial=false){
    .collection('appdata')
    .doc('luggage');
 
-  const localHasData =
-   records.length>0 ||
-   payments.length>0 ||
-   shifts.length>0 ||
-   expenses.length>0;
+  function mergeById(remoteList,localList){
+   const map=new Map();
 
-  const snap=await ref.get();
-
-  if(snap.exists){
-   const data=snap.data();
-
-   if(initial && !localHasData){
-    records=Array.isArray(data.records)?data.records:[];
-    payments=Array.isArray(data.payments)?data.payments:[];
-    shifts=Array.isArray(data.shifts)?data.shifts:[];
-    expenses=Array.isArray(data.expenses)?data.expenses:[];
-
-    persistLocal();
-    renderRecords();
-    renderPayments();
-    updateDashboard();
-    renderPaymentSelect();
-
-    cloudMessage('Datos existentes de Firebase cargados.');
-    return;
+   function timestamp(item){
+    const value=item.updatedAt ||
+     item.deliveredAt ||
+     item.closedAt ||
+     item.at ||
+     item.receivedAt ||
+     item.openedAt ||
+     '';
+    const parsed=Date.parse(value);
+    return Number.isFinite(parsed)?parsed:0;
    }
 
-   if(initial && localHasData){
-    cloudMessage('Hay datos locales y en Firebase. No se modificó ninguno. Se necesita revisar ambos.');
-    return;
-   }
+   [...(Array.isArray(remoteList)?remoteList:[]),
+    ...(Array.isArray(localList)?localList:[])
+   ].forEach(item=>{
+    if(!item)return;
+    const key=String(item.id || item.ticket || JSON.stringify(item));
+    const previous=map.get(key);
 
-  }else{
-   cloudMessage('Firebase no tiene registros guardados. No se subieron datos para proteger la información local.');
-   return;
+    if(!previous || timestamp(item)>=timestamp(previous)){
+     map.set(key,item);
+    }
+   });
+
+   return Array.from(map.values());
   }
 
-  cloudMessage('Sincronización pausada por protección de datos. Ningún registro fue sobrescrito.');
+  let mergedData=null;
+
+  await cloudDb.runTransaction(async transaction=>{
+   const snap=await transaction.get(ref);
+   const remote=snap.exists?snap.data():{};
+
+   const mergedRecords=mergeById(remote.records,records)
+    .map(record=>{
+     const remoteRecord=(remote.records||[])
+      .find(x=>x.id===record.id);
+     const localRecord=records.find(x=>x.id===record.id);
+
+     return {
+      ...record,
+      payments:mergeById(
+       remoteRecord?.payments,
+       localRecord?.payments || record.payments
+      )
+     };
+    });
+
+   mergedData={
+    records:mergedRecords,
+    payments:mergeById(remote.payments,payments),
+    shifts:mergeById(remote.shifts,shifts),
+    expenses:mergeById(remote.expenses,expenses)
+   };
+
+   transaction.set(ref,{
+    ...mergedData,
+    schemaVersion:3,
+    updatedAt:nowISO()
+   });
+  });
+
+  records=mergedData.records;
+  payments=mergedData.payments;
+  shifts=mergedData.shifts;
+  expenses=mergedData.expenses;
+
+  persistLocal();
+  renderRecords();
+  renderPayments();
+  updateDashboard();
+  renderPaymentSelect();
+
+  cloudMessage('Sincronización completada. Datos locales y de Firebase combinados.');
 
  }catch(e){
-  alert('Error al consultar Firebase: '+e.message);
-  cloudMessage('Error de consulta: '+e.message);
+  console.error('Error de sincronización:',e);
+  alert('No se pudo sincronizar con Firebase: '+e.message);
+  cloudMessage('Error de sincronización: '+e.message);
  }
 }
+ 
  
  
 
