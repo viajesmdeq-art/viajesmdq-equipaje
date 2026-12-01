@@ -1003,6 +1003,76 @@ async function disconnectCloud(){
  
 
 
+let mdqScanner = null;
+let mdqFirstScan = null;
+
+async function startMDQScanner(stage = 'passenger') {
+  const output = document.getElementById('mdqScanResult');
+  const reader = document.getElementById('mdqQRReader');
+
+  if (!reader || !output) {
+    alert('No se encontró el visor de cámara.');
+    return;
+  }
+
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    output.textContent =
+      'La cámara necesita HTTPS y un navegador compatible. Abrí la aplicación en Chrome.';
+    return;
+  }
+
+  try {
+    await stopMDQScanner();
+
+    if (typeof window.Html5Qrcode === 'undefined') {
+      output.textContent = 'Cargando lector QR...';
+
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src =
+          'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        script.onload = resolve;
+        script.onerror = () =>
+          reject(new Error('No se pudo cargar el lector QR.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    const cameras = await window.Html5Qrcode.getCameras();
+
+    if (!cameras.length) {
+      throw new Error('No se detectó ninguna cámara.');
+    }
+
+    const camera =
+      cameras.find(c => /back|rear|environment|trasera/i.test(c.label)) ||
+      cameras[cameras.length - 1];
+
+    mdqScanner = new window.Html5Qrcode('mdqQRReader');
+
+    output.textContent = 'Cámara iniciando... Apuntá al código QR.';
+
+    await mdqScanner.start(
+      camera.id,
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 250 }
+      },
+      async decodedText => {
+        await stopMDQScanner();
+        findMDQTicket(decodedText, stage);
+      },
+      () => {}
+    );
+
+    output.textContent = 'Cámara activa. Apuntá al código QR.';
+  } catch (e) {
+    console.error('Error al abrir cámara:', e);
+    output.textContent = 'No se pudo abrir la cámara: ' + e.message;
+    await stopMDQScanner();
+  }
+ }
+         
 async function stopMDQScanner() {
   if (!mdqScanner) return;
   const scanner = mdqScanner;
