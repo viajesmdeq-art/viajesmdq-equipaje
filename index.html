@@ -777,6 +777,91 @@ async function restoreCloudSession(){
   console.error('Error al recuperar sesión:',e);
  }
    }
+
+ 
+async function cleanTestData(){
+ if(!cloudEnabled||!cloudDb||!cloudUser){
+  alert('Primero conectá Firebase.');
+  return;
+ }
+
+ const ref=cloudDb.collection('users')
+  .doc(cloudUser.uid)
+  .collection('appdata')
+  .doc('luggage');
+
+ try{
+  cloudMessage('Verificando los datos de prueba...');
+  const snap=await ref.get();
+
+  if(!snap.exists){
+   alert('No se encontró el documento de Firebase. No se modificó nada.');
+   return;
+  }
+
+  const data=snap.data()||{};
+  const counts={
+   records:Array.isArray(data.records)?data.records.length:0,
+   payments:Array.isArray(data.payments)?data.payments.length:0,
+   shifts:Array.isArray(data.shifts)?data.shifts.length:0,
+   expenses:Array.isArray(data.expenses)?data.expenses.length:0
+  };
+
+  if(counts.records!==3||counts.payments!==3||
+     counts.shifts!==7||counts.expenses!==1){
+   alert(
+    'Los datos no coinciden con el respaldo esperado.\n'+
+    'No se borró nada.\n\n'+
+    'Bultos: '+counts.records+
+    '\nPagos: '+counts.payments+
+    '\nTurnos: '+counts.shifts+
+    '\nGastos: '+counts.expenses
+   );
+   return;
+  }
+
+  if(!confirm(
+   'Se eliminarán los datos de prueba de Firebase.\n\n'+
+   'Bultos: 3\nPagos: 3\nTurnos: 7\nGastos: 1\n\n'+
+   'El respaldo descargado se conservará por separado.\n'+
+   '¿Querés continuar?'
+  ))return;
+
+  if(prompt('Escribí BORRAR PRUEBAS para confirmar:')!=='BORRAR PRUEBAS'){
+   alert('Operación cancelada. No se borró nada.');
+   return;
+  }
+
+  await ref.set({
+   records:[],
+   payments:[],
+   shifts:[],
+   expenses:[],
+   schemaVersion:3,
+   updatedAt:nowISO()
+  },{merge:true});
+
+  records=[];
+  payments=[];
+  shifts=[];
+  expenses=[];
+
+  persistLocal();
+  renderRecords();
+  renderPayments();
+  renderPaymentSelect();
+  updateDashboard();
+
+  cloudMessage('Aplicación preparada sin datos de prueba.');
+  alert('Los datos de prueba fueron eliminados. La aplicación quedó vacía.');
+
+ }catch(e){
+  console.error(e);
+  alert('No se pudo completar la limpieza: '+e.message);
+  cloudMessage('No se pudo limpiar Firebase.');
+ }
+}
+ 
  
  function closeCloud(){$('cloudModal').classList.add('hidden')}
 function cloudMessage(t){$('cloudError').textContent=t}
