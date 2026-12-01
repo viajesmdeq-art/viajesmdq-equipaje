@@ -150,9 +150,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="stat"><span>Bultos pendientes de retiro</span><strong id="repStored">0</strong></div>
    </div>
    <div class="divider"></div>
-   <div class="actions"><button class="primary" onclick="exportCSV()">Exportar todos los bultos (CSV)</button><button class="secondary" onclick="exportPayments()">Exportar caja (CSV)</button><button class="secondary" onclick="backupJSON()">Crear copia de seguridad</button></div>
-   <p class="meta" style="margin-top:12px">Los archivos CSV se abren con Excel o Google Sheets. La copia JSON sirve para respaldar y recuperar los registros.</p>
-  </div>
+   <div class="actions">
+ <button class="primary" onclick="exportCSV()">Exportar todos los bultos (CSV)</button>
+ <button class="secondary" onclick="exportPayments()">Exportar caja (CSV)</button>
+ <button class="secondary" onclick="backupJSON()">Crear copia de seguridad</button>
+ <button class="danger" onclick="cleanTestData()">Preparar aplicación para operaciones reales</button>
+   </div>
   <div class="panel">
    <h2>Restaurar copia de seguridad</h2>
    <p class="sub">Importá un archivo JSON creado por esta aplicación. La importación reemplaza los registros actuales; exportá una copia antes de continuar.</p>
