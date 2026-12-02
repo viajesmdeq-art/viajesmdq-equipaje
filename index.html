@@ -257,6 +257,26 @@ function updatePriceTotal(){
  updatePaymentPreview();
 }
 function syncStayDaysFromPickup(){const val=$('pickupAt')?.value;if(!val)return;const start=new Date();const end=new Date(val);if(Number.isNaN(end.getTime()))return;const startDay=new Date(start.getFullYear(),start.getMonth(),start.getDate());const endDay=new Date(end.getFullYear(),end.getMonth(),end.getDate());const days=Math.max(1,Math.ceil((endDay-startDay)/86400000)+1);$('stayDays').value=String(Math.min(365,days));updatePriceTotal()}
+ function syncPickupFromStayDays(){
+ const input=$('pickupAt');
+ if(!input)return;
+
+ const days=Math.max(1,Math.min(365,
+  parseInt($('stayDays').value||'1',10)||1
+ ));
+
+ const date=new Date();
+ date.setDate(date.getDate()+days-1);
+
+ const pad=n=>String(n).padStart(2,'0');
+
+ input.value=
+  date.getFullYear()+'-'+
+  pad(date.getMonth()+1)+'-'+
+  pad(date.getDate())+'T'+
+  pad(date.getHours())+':'+
+  pad(date.getMinutes());
+ }
 function paymentInputs(){return [{amount:Number($('initialPayment')?.value||0),method:$('payMethod')?.value||'Efectivo'},{amount:Number($('payment2Amount')?.value||0),method:$('payment2Method')?.value||'Transferencia'},{amount:Number($('payment3Amount')?.value||0),method:$('payment3Method')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>({...p,fee:p.method==='Transferencia'?Math.round(p.amount*0.035*100)/100:0,gross:Math.round((p.amount+(p.method==='Transferencia'?p.amount*0.035:0))*100)/100}))}
 function updatePaymentPreview(){
  const baseTotal=Number($('price')?.value||0), entries=paymentInputs(), fee=entries.reduce((s,p)=>s+p.fee,0), total=Math.round((baseTotal+fee)*100)/100, received=entries.reduce((sum,p)=>sum+p.gross,0), remaining=Math.max(0,Math.round((total-received)*100)/100);
