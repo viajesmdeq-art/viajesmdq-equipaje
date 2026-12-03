@@ -875,6 +875,111 @@ async function cleanTestData(){
    updatedAt:nowISO()
   },{merge:true});
 
+
+async function cleanTestData(){
+ if(!cloudEnabled||!cloudDb||!cloudUser){
+  alert('Primero conectá Firebase.');
+  return;
+ }
+
+ const ref=cloudDb.collection('users')
+  .doc(cloudUser.uid)
+  .collection('appdata')
+  .doc('luggage');
+
+ const expected={
+  records:5,
+  payments:5,
+  shifts:10,
+  expenses:1
+ };
+
+ const getCounts=data=>({
+  records:Array.isArray(data.records)?data.records.length:0,
+  payments:Array.isArray(data.payments)?data.payments.length:0,
+  shifts:Array.isArray(data.shifts)?data.shifts.length:0,
+  expenses:Array.isArray(data.expenses)?data.expenses.length:0
+ });
+
+ const matches=(a,b)=>
+  a.records===b.records&&
+  a.payments===b.payments&&
+  a.shifts===b.shifts&&
+  a.expenses===b.expenses;
+
+ try{
+  cloudMessage('Verificando los datos antes de limpiar...');
+
+  const snap=await ref.get();
+
+  if(!snap.exists){
+   alert('No se encontró el documento de Firebase. No se modificó nada.');
+   return;
+  }
+
+  const cloudCounts=getCounts(snap.data()||{});
+  const localCounts={
+   records:records.length,
+   payments:payments.length,
+   shifts:shifts.length,
+   expenses:expenses.length
+  };
+
+  if(!matches(cloudCounts,expected)){
+   alert(
+    'Las cantidades de Firebase cambiaron. No se borró nada.\n\n'+
+    'Bultos: '+cloudCounts.records+
+    '\nPagos: '+cloudCounts.payments+
+    '\nTurnos: '+cloudCounts.shifts+
+    '\nGastos: '+cloudCounts.expenses
+   );
+   return;
+  }
+
+  if(!matches(localCounts,expected)){
+   alert(
+    'Los datos del dispositivo no coinciden con Firebase.\n'+
+    'No se borró nada. Sincronizá y volvé a comprobar.'
+   );
+   return;
+  }
+
+  if(!confirm(
+   'PREPARAR VIAJES MDQ PARA OPERACIONES REALES\n\n'+
+   'Se eliminarán los datos de prueba de Firebase y del dispositivo:\n\n'+
+   'Bultos: 5\nPagos: 5\nTurnos: 10\nGastos: 1\n\n'+
+   'La copia de seguridad descargada se conservará.\n'+
+   '¿Querés continuar?'
+  ))return;
+
+  if(prompt('Escribí BORRAR PRUEBAS para confirmar:')!=='BORRAR PRUEBAS'){
+   alert('Operación cancelada. No se borró nada.');
+   return;
+  }
+
+  await cloudDb.runTransaction(async tx=>{
+   const fresh=await tx.get(ref);
+
+   if(!fresh.exists){
+    throw new Error('El documento de Firebase ya no existe.');
+   }
+
+   const freshCounts=getCounts(fresh.data()||{});
+
+   if(!matches(freshCounts,expected)){
+    throw new Error('Los datos cambiaron durante la confirmación. No se borró nada.');
+   }
+
+   tx.set(ref,{
+    records:[],
+    payments:[],
+    shifts:[],
+    expenses:[],
+    schemaVersion:3,
+    updatedAt:nowISO()
+   },{merge:true});
+  });
+
   records=[];
   payments=[];
   shifts=[];
@@ -887,15 +992,19 @@ async function cleanTestData(){
   updateDashboard();
 
   cloudMessage('Aplicación preparada sin datos de prueba.');
-  alert('Los datos de prueba fueron eliminados. La aplicación quedó vacía.');
+  alert(
+   '¡Viajes MDQ está preparada!\n\n'+
+   'Los datos de prueba fueron eliminados de Firebase y del dispositivo.\n'+
+   'La configuración y las funciones de la aplicación se conservaron.'
+  );
 
  }catch(e){
   console.error(e);
   alert('No se pudo completar la limpieza: '+e.message);
   cloudMessage('No se pudo limpiar Firebase.');
  }
-}
- 
+ }
+  
  
  function closeCloud(){$('cloudModal').classList.add('hidden')}
 function cloudMessage(t){$('cloudError').textContent=t}
