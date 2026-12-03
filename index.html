@@ -812,71 +812,7 @@ async function restoreCloudSession(){
  }
    }
 
- 
-async function cleanTestData(){
- if(!cloudEnabled||!cloudDb||!cloudUser){
-  alert('Primero conectá Firebase.');
-  return;
- }
-
- const ref=cloudDb.collection('users')
-  .doc(cloudUser.uid)
-  .collection('appdata')
-  .doc('luggage');
-
- try{
-  cloudMessage('Verificando los datos de prueba...');
-  const snap=await ref.get();
-
-  if(!snap.exists){
-   alert('No se encontró el documento de Firebase. No se modificó nada.');
-   return;
-  }
-
-  const data=snap.data()||{};
-  const counts={
-   records:Array.isArray(data.records)?data.records.length:0,
-   payments:Array.isArray(data.payments)?data.payments.length:0,
-   shifts:Array.isArray(data.shifts)?data.shifts.length:0,
-   expenses:Array.isArray(data.expenses)?data.expenses.length:0
-  };
-
-  if(counts.records!==3||counts.payments!==3||
-     counts.shifts!==7||counts.expenses!==1){
-   alert(
-    'Los datos no coinciden con el respaldo esperado.\n'+
-    'No se borró nada.\n\n'+
-    'Bultos: '+counts.records+
-    '\nPagos: '+counts.payments+
-    '\nTurnos: '+counts.shifts+
-    '\nGastos: '+counts.expenses
-   );
-   return;
-  }
-
-  if(!confirm(
-   'Se eliminarán los datos de prueba de Firebase.\n\n'+
-   'Bultos: 3\nPagos: 3\nTurnos: 7\nGastos: 1\n\n'+
-   'El respaldo descargado se conservará por separado.\n'+
-   '¿Querés continuar?'
-  ))return;
-
-  if(prompt('Escribí BORRAR PRUEBAS para confirmar:')!=='BORRAR PRUEBAS'){
-   alert('Operación cancelada. No se borró nada.');
-   return;
-  }
-
-  await ref.set({
-   records:[],
-   payments:[],
-   shifts:[],
-   expenses:[],
-   schemaVersion:3,
-   updatedAt:nowISO()
-  },{merge:true});
-
-
-async function cleanTestData(){
+ async function cleanTestData(){
  if(!cloudEnabled||!cloudDb||!cloudUser){
   alert('Primero conectá Firebase.');
   return;
