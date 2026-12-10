@@ -388,12 +388,66 @@ function editRecord(recordId){
  $('editId').value=r.id;$('kind').value=r.kind;$('passenger').value=r.passenger;$('dni').value=r.dni||'';$('receivedBy').value=r.receivedBy||'';$('unitPrice').value=(r.unitPrice??r.price);$('stayDays').value=String(r.stayDays||1);$('packingPrice').value=r.packingPrice||0;$('pickupAt').value=r.pickupAt?new Date(r.pickupAt).toLocaleString('sv-SE').replace(' ','T').slice(0,16):'';$('price').value=r.price;$('qty').value='1';updatePriceTotal();$('initialPayment').value='';$('payment2Amount').value='';$('payment3Amount').value='';$('weight').value=r.weight||'';$('description').value=r.description||'';$('phone').value=r.phone||'';$('notes').value=r.notes||'';
  $('formTitle').textContent='Editar bulto '+r.id+' (los pagos no se modifican aquí)';$('saveBtn').textContent='Guardar cambios';showTab('receive');
 }
-function deleteRecord(recordId){
- const r=records.find(x=>x.id===recordId);if(!r)return;
- if(!confirm('¿Eliminar el registro '+r.id+'? Esta acción no se puede deshacer. Se recomienda no borrar registros con pagos; usá una copia de seguridad.'))return;
- records=records.filter(x=>x.id!==recordId);payments=payments.filter(p=>p.recordId!==recordId);persistLocal();renderRecords();renderPayments();renderPaymentSelect();updateDashboard();if(cloudEnabled)syncCloud();
-}
 
+async function deleteRecord(recordId){
+ const r=records.find(x=>x.id===recordId);
+ if(!r)return;
+
+ if(!confirm(
+  '¿Eliminar el registro '+r.id+'?\n\n' +
+  'Se quitará de la operación y se conservará la marca de eliminación para evitar que reaparezca al sincronizar.'
+ ))return;
+
+ const deletedAt=nowISO();
+
+ const deletedRecord={
+  id:String(r.id),
+  ticket:String(r.ticket || ''),
+  deletedAt,
+  reason:'manual'
+ };
+
+ try{
+  const previous=JSON.parse(
+   localStorage.getItem('viajesmdq_deleted_records_v1') || '[]'
+  );
+
+  const deletedRecords=Array.isArray(previous)?previous:[];
+  const updated=deletedRecords.filter(
+   x=>String(x.id)!==String(recordId)
+  );
+
+  updated.push(deletedRecord);
+
+  localStorage.setItem(
+   'viajesmdq_deleted_records_v1',
+   JSON.stringify(updated)
+  );
+
+  records=records.filter(x=>String(x.id)!==String(recordId));
+
+  payments=payments.filter(
+   p=>String(p.recordId)!==String(recordId)
+  );
+
+  persistLocal();
+  renderRecords();
+  renderPayments();
+  renderPaymentSelect();
+  updateDashboard();
+
+  if(cloudEnabled){
+   await syncCloud();
+  }
+
+  alert('Registro eliminado de la operación. La eliminación quedó registrada en este dispositivo.');
+
+ }catch(e){
+  console.error('Error al eliminar:',e);
+  alert('No se pudo completar la eliminación: '+e.message);
+ }
+}
+ 
 function printLabel(recordId){
  const r=records.find(x=>x.id===recordId);
  if(!r)return;
