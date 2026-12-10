@@ -1114,13 +1114,133 @@ async function syncCloud(initial=false){
        localRecord?.payments || record.payments
       )
      };
-    });
+
+async function syncCloud(initial=false){
+ if(!cloudEnabled||!cloudDb||!cloudUser){
+  if(!initial) alert('Primero configurá y conectá Firebase.');
+  return;
+ }
+
+ try{
+  const ref=cloudDb.collection('users')
+   .doc(cloudUser.uid)
+   .collection('appdata')
+   .doc('luggage');
+
+  const DELETE_KEY='viajesmdq_deleted_records_v1';
+
+  let localDeleted=[];
+
+  try{
+   const saved=JSON.parse(localStorage.getItem(DELETE_KEY)||'[]');
+   localDeleted=Array.isArray(saved)?saved:[];
+  }catch(e){
+   localDeleted=[];
+  }
+
+  function mergeById(remoteList,localList){
+   const map=new Map();
+
+   function timestamp(item){
+    const value=item.updatedAt ||
+     item.deliveredAt ||
+     item.closedAt ||
+     item.at ||
+     item.receivedAt ||
+     item.openedAt ||
+     '';
+    const parsed=Date.parse(value);
+    return Number.isFinite(parsed)?parsed:0;
+   }
+
+   [...(Array.isArray(remoteList)?remoteList:[]),
+    ...(Array.isArray(localList)?localList:[])
+   ].forEach(item=>{
+    if(!item)return;
+    const key=String(item.id || item.ticket || JSON.stringify(item));
+    const previous=map.get(key);
+
+    if(!previous || timestamp(item)>=timestamp(previous)){
+     map.set(key,item);
+    }
+   });
+
+   return Array.from(map.values());
+  }
+
+  function mergeDeleted(remoteList,localList){
+   const map=new Map();
+
+   [...(Array.isArray(remoteList)?remoteList:[]),
+    ...(Array.isArray(localList)?localList:[])
+   ].forEach(item=>{
+    if(!item || !item.id)return;
+
+    const key=String(item.id);
+    const previous=map.get(key);
+
+    if(!previous || Date.parse(item.deletedAt||'')>=
+       Date.parse(previous.deletedAt||'')){
+     map.set(key,{
+      ...item,
+      id:key
+     });
+    }
+   });
+
+   return Array.from(map.values());
+  }
+
+  let mergedData=null;
+
+  await cloudDb.runTransaction(async transaction=>{
+   const snap=await transaction.get(ref);
+   const remote=snap.exists?snap.data():{};
+
+   const deletedRecords=mergeDeleted(
+    remote.deletedRecords,
+    localDeleted
+   );
+
+   const deletedIds=new Set(
+    deletedRecords.map(x=>String(x.id))
+   );
+
+   const mergedRecords=mergeById(
+    remote.records,
+    records
+   ).filter(record=>
+    !deletedIds.has(String(record.id))
+   ).map(record=>{
+    const remoteRecord=(remote.records||[])
+     .find(x=>String(x.id)===String(record.id));
+
+    const localRecord=records.find(x=>
+     String(x.id)===String(record.id)
+    );
+
+    return {
+     ...record,
+     payments:mergeById(
+      remoteRecord?.payments,
+      localRecord?.payments || record.payments
+     )
+    };
+   });
+
+   const mergedPayments=mergeById(
+    remote.payments,
+    payments
+   ).filter(payment=>
+    !deletedIds.has(String(payment.recordId))
+   );
 
    mergedData={
     records:mergedRecords,
-    payments:mergeById(remote.payments,payments),
+    payments:mergedPayments,
     shifts:mergeById(remote.shifts,shifts),
-    expenses:mergeById(remote.expenses,expenses)
+    expenses:mergeById(remote.expenses,expenses),
+    deletedRecords
    };
 
    transaction.set(ref,{
@@ -1135,20 +1255,28 @@ async function syncCloud(initial=false){
   shifts=mergedData.shifts;
   expenses=mergedData.expenses;
 
+  localStorage.setItem(
+   DELETE_KEY,
+   JSON.stringify(mergedData.deletedRecords)
+  );
+
   persistLocal();
   renderRecords();
   renderPayments();
   updateDashboard();
   renderPaymentSelect();
 
-  cloudMessage('Sincronización completada. Datos locales y de Firebase combinados.');
+  cloudMessage(
+   'Sincronización completada. Se respetaron los registros eliminados.'
+  );
 
  }catch(e){
   console.error('Error de sincronización:',e);
   alert('No se pudo sincronizar con Firebase: '+e.message);
   cloudMessage('Error de sincronización: '+e.message);
  }
-}
+                  }
+     
  
  
  
