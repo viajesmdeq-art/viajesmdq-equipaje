@@ -1053,31 +1053,7 @@ async function connectCloud(){
  
 
 
-async function syncCloud(initial=false){
- if(!cloudEnabled||!cloudDb||!cloudUser){
-  if(!initial) alert('Primero configurá y conectá Firebase.');
-  return;
- }
-
- try{
-  const ref=cloudDb.collection('users')
-   .doc(cloudUser.uid)
-   .collection('appdata')
-   .doc('luggage');
-
-  function mergeById(remoteList,localList){
-   const map=new Map();
-
-   function timestamp(item){
-    const value=item.updatedAt ||
-     item.deliveredAt ||
-     item.closedAt ||
-     item.at ||
-     item.receivedAt ||
-     item.openedAt ||
-
-
-async function syncCloud(initial=false){
+ async function syncCloud(initial=false){
  if(!cloudEnabled||!cloudDb||!cloudUser){
   if(!initial) alert('Primero configurá y conectá Firebase.');
   return;
