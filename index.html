@@ -1075,45 +1075,7 @@ async function syncCloud(initial=false){
      item.at ||
      item.receivedAt ||
      item.openedAt ||
-     '';
-    const parsed=Date.parse(value);
-    return Number.isFinite(parsed)?parsed:0;
-   }
 
-   [...(Array.isArray(remoteList)?remoteList:[]),
-    ...(Array.isArray(localList)?localList:[])
-   ].forEach(item=>{
-    if(!item)return;
-    const key=String(item.id || item.ticket || JSON.stringify(item));
-    const previous=map.get(key);
-
-    if(!previous || timestamp(item)>=timestamp(previous)){
-     map.set(key,item);
-    }
-   });
-
-   return Array.from(map.values());
-  }
-
-  let mergedData=null;
-
-  await cloudDb.runTransaction(async transaction=>{
-   const snap=await transaction.get(ref);
-   const remote=snap.exists?snap.data():{};
-
-   const mergedRecords=mergeById(remote.records,records)
-    .map(record=>{
-     const remoteRecord=(remote.records||[])
-      .find(x=>x.id===record.id);
-     const localRecord=records.find(x=>x.id===record.id);
-
-     return {
-      ...record,
-      payments:mergeById(
-       remoteRecord?.payments,
-       localRecord?.payments || record.payments
-      )
-     };
 
 async function syncCloud(initial=false){
  if(!cloudEnabled||!cloudDb||!cloudUser){
