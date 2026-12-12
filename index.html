@@ -1157,14 +1157,16 @@ async function connectCloud(){
      String(x.id)===String(record.id)
     );
 
-    return {
-     ...record,
-     payments:mergeById(
-      remoteRecord?.payments,
-      localRecord?.payments || record.payments
-     )
-    };
-   });
+         return {
+      ...record,
+      payments:mergeById(
+       remoteRecord?.payments,
+       localRecord?.payments || record.payments
+      )
+     };
+    }).filter(record=>
+     !deletedIds.has(String(record.id))
+    );
 
    const mergedPayments=mergeById(
     remote.payments,
