@@ -100,7 +100,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
    <div class="listhead"><h2>Depósito e historial</h2><span class="tag" id="listCount">0 registros</span></div>
    <div class="searchrow">
     <input class="search" id="search" placeholder="Escaneá o buscá código de grupo, ticket, DNI o pasajero..." oninput="renderRecords()" onkeydown="if(event.key==='Enter'){renderRecords()}">
-    <select class="search" id="statusFilter" onchange="renderRecords()"><option value="all">Todos los estados</option><option value="stored">En depósito</option><option value="delivered">Entregados</option></select>
+    <select class="search" id="statusFilter" onchange="renderRecords()"><option value="stored" selected>En depósito (pendientes)</option><option value="all">Todos los estados · historial</option><option value="delivered">Solo entregados · historial</option></select>
     <select class="search" id="kindFilter" onchange="renderRecords()"><option value="all">Todos los bultos</option><option>Valija</option><option>Bolsa</option><option>Caja</option><option>Mochila</option><option>Otro</option></select>
    </div>
    <div class="actions no-print"><button class="sky small" onclick="printBatchLabels()">🏷 Imprimir etiquetas de los resultados</button><button class="secondary small" onclick="exportCSV()">⬇ Exportar CSV</button><button class="secondary small" onclick="window.print()">Imprimir listado</button></div>
@@ -147,7 +147,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="actions"><button class="danger" onclick="closeShift()">Cerrar turno y registrar entrega</button></div>
    </div>
   </div>
-  <div class="panel"><h2>Movimientos de caja y corrección de errores</h2><p class="sub">Los errores no se borran sin rastro: se anulan con motivo para mantener el control.</p><div id="paymentHistory"></div></div>
+  <div class="panel"><h2>Movimientos de caja y corrección de errores</h2><p class="sub">Por defecto se muestran solamente los movimientos del turno activo. Elegí el historial completo para consultar turnos anteriores; los movimientos anteriores nunca se borran al abrir una caja nueva.</p><div class="field"><label for="paymentShiftFilter">Qué movimientos mostrar</label><select id="paymentShiftFilter" onchange="renderPayments()"><option value="current" selected>Solo el turno actual</option><option value="all">Todos los turnos · historial completo</option></select></div><div id="paymentHistory"></div></div>
   <div class="panel"><h2>Historial de turnos cerrados</h2><div id="shiftHistory"></div></div>
  </section>
 
@@ -695,8 +695,10 @@ function addPayment(){
 function quickPayment(recordId){const r=records.find(x=>x.id===recordId);if(!r)return;showTab('payments');renderPaymentSelect();$('paymentGroupCode').value=r.groupCode||r.ticketCode||r.id;updateGroupPaymentPreview();$('extraAmount').focus()}
 function renderPayments(){
  renderPaymentSelect();const root=$('paymentHistory');renderShiftUI();
- if(!payments.length){root.innerHTML='<div class="empty">Todavía no hay movimientos de caja.</div>';return}
- root.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Bulto</th><th>Pasajero</th><th>Importe</th><th>Medio</th><th>Cobró</th><th>Turno</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+payments.slice().sort((a,b)=>b.at.localeCompare(a.at)).map(p=>`<tr><td>${esc(dateTime(p.at))}</td><td>${esc(p.groupCode||p.code||p.recordId)}</td><td>${esc(p.passenger||'—')}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.by)}</td><td>${esc(shifts.find(x=>x.id===p.shiftId)?.employee||'Sin turno')}</td><td>${p.voidedAt?'ANULADO'+(p.voidReason?' · '+esc(p.voidReason):''):'Válido'}</td><td>${p.voidedAt?'—':`<button class="danger small" onclick="voidPayment('${p.id}')">Corregir/anular</button>`}</td></tr>`).join('')+'</tbody></table></div>';
+ const filter=$('paymentShiftFilter')?.value||'current',sh=activeShift();
+ const visiblePayments=filter==='all'?payments:payments.filter(p=>!!sh&&p.shiftId===sh.id);
+ if(!visiblePayments.length){root.innerHTML=filter==='all'?'<div class="empty">Todavía no hay movimientos de caja registrados.</div>':'<div class="empty">Este turno todavía no tiene movimientos de caja. Los cobros de turnos anteriores siguen guardados en el historial.</div>';return}
+ root.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Bulto</th><th>Pasajero</th><th>Importe</th><th>Medio</th><th>Cobró</th><th>Turno</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+visiblePayments.slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).map(p=>`<tr><td>${esc(dateTime(p.at))}</td><td>${esc(p.groupCode||p.code||p.recordId)}</td><td>${esc(p.passenger||'—')}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.by)}</td><td>${esc(shifts.find(x=>x.id===p.shiftId)?.employee||'Sin turno')}</td><td>${p.voidedAt?'ANULADO'+(p.voidReason?' · '+esc(p.voidReason):''):'Válido'}</td><td>${p.voidedAt?'—':`<button class="danger small" onclick="voidPayment('${p.id}')">Corregir/anular</button>`}</td></tr>`).join('')+'</tbody></table></div>';
 }
 function openShift(){
  if(activeShift()){alert('Ya hay una caja abierta. Cerrá ese turno antes de abrir otro.');return}
