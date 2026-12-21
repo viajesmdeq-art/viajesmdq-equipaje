@@ -703,7 +703,7 @@ function renderPayments(){
 function openShift(){
  if(activeShift()){alert('Ya hay una caja abierta. Cerrá ese turno antes de abrir otro.');return}
  const employee=$('shiftEmployee').value.trim(),opening=Number($('openingCash').value||0);if(!employee){alert('Ingresá el nombre de quien abre la caja.');return}if(opening<0){alert('El efectivo inicial no puede ser negativo.');return}
- const sh={id:id(),employee,openedAt:nowISO(),openingCash:opening,status:'open'};shifts.unshift(sh);localStorage.setItem(EMPKEY,employee);persistLocal();renderPayments();if(cloudEnabled)syncCloud();alert('Caja abierta para '+employee+'.');
+ const sh={id:id(),employee,openedAt:nowISO(),openingCash:opening,status:'open'};shifts.unshift(sh);localStorage.setItem(EMPKEY,employee);if($('paymentShiftFilter'))$('paymentShiftFilter').value='current';persistLocal();renderPayments();if(cloudEnabled)syncCloud();alert('Caja abierta para '+employee+'.');
 }
 function addExpense(){
  const sh=activeShift(),amount=Number($('expenseAmount').value),note=$('expenseNote').value.trim();if(!sh){alert('No hay una caja abierta.');return}if(!(amount>0)||!note){alert('Ingresá un importe y el motivo del gasto/retiro.');return}
