@@ -24,9 +24,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 </header>
 <main class="wrap">
  <div class="stats">
-  <div class="stat"><span>Bultos registrados (historial)</span><strong id="statTotal">0</strong></div>
+  <div class="stat"><span>Bultos activos ahora</span><strong id="statTotal">0</strong></div>
   <div class="stat"><span>En depósito ahora</span><strong id="statStored">0</strong></div>
-  <div class="stat"><span>Entregados (historial)</span><strong id="statDelivered">0</strong></div>
+  <div class="stat"><span>Entregados en operación</span><strong id="statDelivered">0</strong></div>
   <div class="stat"><span>Total por cobrar</span><strong class="money" id="statPending">$ 0</strong></div>
  </div>
  <nav class="tabs no-print">
@@ -237,9 +237,10 @@ function balance(r){return Math.max(0,Number(r.price||0)-calcPaid(r))}
 function fmtDate(iso){return iso?new Date(iso).toLocaleString('es-AR'):'—'}
 function updateDashboard(){
  const stored=records.filter(r=>r.status==='stored'),sh=activeShift(),turn=sh?shiftCashTotals(sh):{cashIn:0,nonCash:0};
- $('statTotal').textContent=records.length;
+ // Los contadores superiores muestran solo la operación activa; los entregados siguen guardados en el historial.
+ $('statTotal').textContent=stored.length;
  $('statStored').textContent=stored.length;
- $('statDelivered').textContent=records.filter(r=>r.status==='delivered').length;
+ $('statDelivered').textContent=0;
  $('statPending').textContent=money(stored.reduce((s,r)=>s+balance(r),0));
  $('repBilled').textContent=money(records.reduce((s,r)=>s+Number(r.price||0),0));
  $('repPaid').textContent=money(records.reduce((s,r)=>s+calcPaid(r),0));
