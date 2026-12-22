@@ -483,7 +483,7 @@ function printLabel(recordId){
  <meta charset="utf-8">
  <title>Etiqueta ${esc(r.id)}</title>
  <style>
- @page{size:80mm 70mm;margin:3mm}
+ @page{size:80mm auto;margin:3mm 3mm 8mm}
  body{font:12px Arial,sans-serif;color:#111;margin:0;padding:3mm}
  .brand{font-size:15px;font-weight:bold;color:#0B2559;border-bottom:2px solid #00B2FE;padding-bottom:4px}
  .code{font-size:20px;font-weight:900;letter-spacing:1px;margin:7px 0}
@@ -491,7 +491,7 @@ function printLabel(recordId){
  .line{margin:3px 0;overflow-wrap:anywhere}
  .small{font-size:10px;color:#444}
  .batch{float:right;font-size:11px}
- .qr{margin:8px auto;text-align:center}
+ .qr{margin:8px auto 12mm;text-align:center}.qr img{display:block;width:40mm;height:40mm;margin:auto}
  </style>
  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
  </head>
@@ -507,20 +507,29 @@ function printLabel(recordId){
  <div class="small">Retiro previsto: ${esc(dateTime(r.pickupAt))}</div>
 
  <script>
- window.onload=()=>{
-  const el=document.getElementById('ticketQR');
-  if(typeof QRCode==='undefined'){
-   el.textContent='QR NO DISPONIBLE';
-  }else{
-   new QRCode(el,{
-    text:el.getAttribute('data-qr'),
-    width:100,
-    height:100,
-    correctLevel:QRCode.CorrectLevel.M
-   });
-  }
-  setTimeout(()=>window.print(),1200);
- };
+ async function loadQRLibrary(){
+  if(window.QRCode)return;
+  await new Promise((resolve,reject)=>{
+   const s=document.createElement('script');
+   s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+   s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar la biblioteca QR'));
+   document.head.appendChild(s);
+  });
+ }
+ async function prepareQR(el){
+  const holder=document.createElement('div');
+  new QRCode(holder,{text:el.getAttribute('data-qr'),width:160,height:160,correctLevel:QRCode.CorrectLevel.M});
+  const canvas=holder.querySelector('canvas');
+  if(!canvas)throw new Error('No se pudo generar el QR');
+  const img=new Image();img.alt='Código QR del ticket';img.width=160;img.height=160;
+  img.src=canvas.toDataURL('image/png');
+  if(img.decode)await img.decode();else await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
+  el.replaceChildren(img);
+ }
+ window.addEventListener('load',async()=>{
+  try{await loadQRLibrary();await prepareQR(document.getElementById('ticketQR'));window.print()}
+  catch(e){alert('No se imprimió: '+e.message+'. Revisá la conexión e intentá otra vez.')}
+ });
  <\/script>
  </body>
  </html>`);
@@ -612,10 +621,10 @@ function printShell(content,title){
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <style>
-@page{size:80mm auto;margin:3mm}
+@page{size:80mm auto;margin:3mm 3mm 8mm}
 *{box-sizing:border-box}
 body{font:12px Arial,sans-serif;color:#111;margin:0}
-.label{min-height:64mm;page-break-after:always;overflow:hidden;padding:2mm 0}
+.label{min-height:64mm;page-break-after:always;overflow:hidden;padding:2mm 0 10mm}
 .brand{font-size:15px;font-weight:bold;color:#0B2559;border-bottom:2px solid #00B2FE;padding-bottom:4px}
 .code{font-size:20px;font-weight:900;letter-spacing:1px;margin:7px 0}
 .kind{font-size:13px;font-weight:bold}
@@ -623,11 +632,11 @@ body{font:12px Arial,sans-serif;color:#111;margin:0}
 .small{font-size:10px;color:#444;margin-top:4px}
 .batch{float:right;font-size:11px}
 .qrbox{text-align:center;margin:8px 0}
-.qr{display:inline-block;width:100px;height:100px}
-.qr img{width:100px;height:100px}
+.qr{display:inline-block;width:40mm;height:40mm;vertical-align:middle}
+.qr img{display:block;width:40mm;height:40mm}
 .qrbox small{display:block;font-size:9px;margin-top:3px}
 .foot{margin-top:8px;padding-top:4px;border-top:1px dashed #999;font-size:9px;font-weight:bold}
-.customer{page-break-before:always;padding:2mm 0}
+.customer{page-break-before:always;padding:2mm 0 10mm}
 .customer h1{color:#0B2559;margin:0;border-bottom:2px solid #00B2FE;padding-bottom:5px}
 .customer h2{font-size:16px}
 .big{font-size:17px;font-weight:bold;margin:8px 0}
@@ -640,23 +649,33 @@ body{font:12px Arial,sans-serif;color:#111;margin:0}
 </head>
 <body>
 ${content}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
 <script>
-window.onload=()=>{
- document.querySelectorAll('.qr[data-qr]').forEach(el=>{
-  if(typeof QRCode==='undefined'){
-   el.textContent='QR NO DISPONIBLE';
-   return;
-  }
-  new QRCode(el,{
-   text:el.getAttribute('data-qr'),
-   width:100,
-   height:100,
-   correctLevel:QRCode.CorrectLevel.M
-  });
+async function loadQRLibrary(){
+ if(window.QRCode)return;
+ await new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar la biblioteca QR'));
+  document.head.appendChild(s);
  });
- setTimeout(()=>window.print(),1200);
-};
+}
+async function prepareQR(el){
+ const holder=document.createElement('div');
+ new QRCode(holder,{text:el.getAttribute('data-qr'),width:160,height:160,correctLevel:QRCode.CorrectLevel.M});
+ const canvas=holder.querySelector('canvas');
+ if(!canvas)throw new Error('No se pudo generar un QR');
+ const img=new Image();img.alt='Código QR';img.width=160;img.height=160;
+ img.src=canvas.toDataURL('image/png');
+ if(img.decode)await img.decode();else await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
+ el.replaceChildren(img);
+}
+window.addEventListener('load',async()=>{
+ try{
+  await loadQRLibrary();
+  await Promise.all([...document.querySelectorAll('.qr[data-qr]')].map(prepareQR));
+  window.print();
+ }catch(e){alert('No se imprimió: '+e.message+'. Revisá la conexión e intentá otra vez.')}
+});
 <\/script>
 </body>
 </html>`;
@@ -667,7 +686,10 @@ function printGroupReceipt(code){const html=groupPrintHTML(code,false);const rec
 function receipt(recordId){
  const r=records.find(x=>x.id===recordId);if(!r)return;
  const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana del comprobante. Permití ventanas emergentes e intentá otra vez.');return}
- w.document.write(`<!doctype html><html lang="es"><meta charset="utf-8"><title>Comprobante ${esc(r.id)}</title><style>body{font:15px Arial;padding:24px;color:#172033;max-width:600px;margin:auto}h1{color:#0B2559}hr{border:0;border-top:1px solid #ccd5e0;margin:16px 0}.code{font-size:22px;font-weight:bold;background:#eef5fc;padding:12px;border-radius:8px}small{color:#586780}</style><h1>Viajes MDQ</h1><h2>Comprobante de recepción de equipaje</h2><div class="code">TICKET N.º ${esc(r.ticket||r.id)}</div><p><b>Pasajero:</b> ${esc(r.passenger)}<br><b>Documento:</b> ${esc(r.dni||'—')}<br><b>Tipo:</b> ${esc(r.kind)}<br><b>N.º de ticket:</b> ${esc(r.ticket||'—')}<br><b>Código compartido:</b> ${esc(r.groupCode||r.ticketCode||'—')}<br><b>Señas:</b> ${esc(r.description||'—')}</p><hr><p><b>Precio por bulto:</b> ${money(r.unitPrice??r.price)}<br><b>Embalaje:</b> ${money(r.packingPrice||0)}<br><b>Total:</b> ${money(r.price)}<br><b>Pagado:</b> ${money(calcPaid(r))}<br><b>Estado de pago:</b> ${balance(r)<=0.009?'PAGÓ':calcPaid(r)>0?'PAGO PARCIAL':'NO PAGÓ'}${balance(r)>0.009?'<br><b>Falta cobrar:</b> '+money(balance(r)):''}<br><b>Estado del bulto:</b> ${r.status==='stored'?'En depósito':'Entregado'}</p><p><b>Ingreso al depósito:</b> ${esc(dateTime(r.receivedAt))}<br><b>Retiro previsto:</b> ${esc(dateTime(r.pickupAt))}<br><b>Recibió:</b> ${esc(r.receivedBy)}<br><b>Entrega:</b> ${esc(dateTime(r.deliveredAt))}<br><b>Entregó:</b> ${esc(r.deliveredBy||'—')}</p><small>Conservar este comprobante hasta el retiro del equipaje.</small><script>window.onload=()=>window.print()<\/script></html>`);w.document.close();
+ w.document.write(`<!doctype html><html lang="es"><meta charset="utf-8"><title>Comprobante ${esc(r.id)}</title><style>body{font:15px Arial;padding:24px;color:#172033;max-width:600px;margin:auto}h1{color:#0B2559}hr{border:0;border-top:1px solid #ccd5e0;margin:16px 0}.code{font-size:22px;font-weight:bold;background:#eef5fc;padding:12px;border-radius:8px}small{color:#586780}</style><h1>Viajes MDQ</h1><h2>Comprobante de recepción de equipaje</h2><div class="code">TICKET N.º ${esc(r.ticket||r.id)}</div><div id="receiptQR" data-qr="MDQEQ1|${esc(r.ticket||r.id)}|${esc(r.groupCode||r.ticketCode||r.id)}" style="text-align:center;margin:10px auto 14mm"></div><p><b>Pasajero:</b> ${esc(r.passenger)}<br><b>Documento:</b> ${esc(r.dni||'—')}<br><b>Tipo:</b> ${esc(r.kind)}<br><b>N.º de ticket:</b> ${esc(r.ticket||'—')}<br><b>Código compartido:</b> ${esc(r.groupCode||r.ticketCode||'—')}<br><b>Señas:</b> ${esc(r.description||'—')}</p><hr><p><b>Precio por bulto:</b> ${money(r.unitPrice??r.price)}<br><b>Embalaje:</b> ${money(r.packingPrice||0)}<br><b>Total:</b> ${money(r.price)}<br><b>Pagado:</b> ${money(calcPaid(r))}<br><b>Estado de pago:</b> ${balance(r)<=0.009?'PAGÓ':calcPaid(r)>0?'PAGO PARCIAL':'NO PAGÓ'}${balance(r)>0.009?'<br><b>Falta cobrar:</b> '+money(balance(r)):''}<br><b>Estado del bulto:</b> ${r.status==='stored'?'En depósito':'Entregado'}</p><p><b>Ingreso al depósito:</b> ${esc(dateTime(r.receivedAt))}<br><b>Retiro previsto:</b> ${esc(dateTime(r.pickupAt))}<br><b>Recibió:</b> ${esc(r.receivedBy)}<br><b>Entrega:</b> ${esc(dateTime(r.deliveredAt))}<br><b>Entregó:</b> ${esc(r.deliveredBy||'—')}</p><small>Conservar este comprobante hasta el retiro del equipaje.</small><script>
+async function loadQRLibrary(){if(window.QRCode)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar la biblioteca QR'));document.head.appendChild(s)})}
+window.addEventListener('load',async()=>{try{await loadQRLibrary();const el=document.getElementById('receiptQR'),holder=document.createElement('div');new QRCode(holder,{text:el.getAttribute('data-qr'),width:160,height:160,correctLevel:QRCode.CorrectLevel.M});const canvas=holder.querySelector('canvas');if(!canvas)throw new Error('No se pudo generar el QR');const img=new Image();img.src=canvas.toDataURL('image/png');img.width=160;img.height=160;if(img.decode)await img.decode();else await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});el.replaceChildren(img);window.print()}catch(e){alert('No se imprimió: '+e.message+'. Revisá la conexión e intentá otra vez.')}})
+<\/script></html>`);w.document.close();
 }
 function renderPaymentSelect(){
  const sel=$('paymentRecord');if(sel){const prev=sel.value;sel.innerHTML=records.map(r=>`<option value="${r.id}">${esc(r.id)} · ${esc(r.passenger)} · saldo ${money(balance(r))}</option>`).join('');if(records.some(r=>r.id===prev))sel.value=prev;}
