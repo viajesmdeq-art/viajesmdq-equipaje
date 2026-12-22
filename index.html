@@ -24,9 +24,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 </header>
 <main class="wrap">
  <div class="stats">
-  <div class="stat"><span>Bultos en historial</span><strong id="statTotal">0</strong></div>
-  <div class="stat"><span>En depósito</span><strong id="statStored">0</strong></div>
-  <div class="stat"><span>Entregados (historial)</span><strong id="statDelivered">0</strong></div>
+  <div class="stat"><span>Bultos activos ahora</span><strong id="statTotal">0</strong></div>
+  <div class="stat"><span>En depósito ahora</span><strong id="statStored">0</strong></div>
+  <div class="stat"><span>Entregados en operación</span><strong id="statDelivered">0</strong></div>
   <div class="stat"><span>Total por cobrar</span><strong class="money" id="statPending">$ 0</strong></div>
  </div>
  <nav class="tabs no-print">
@@ -154,11 +154,20 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
  <section id="tab-reports" class="hidden">
   <div class="panel">
    <h2>Resumen e informes</h2>
+   <h3>Turno actual · caja de hoy</h3>
+   <p class="sub" id="repShiftStatus">No hay caja abierta</p>
    <div class="grid two">
-    <div class="stat"><span>Importe total de servicios</span><strong class="money" id="repBilled">$ 0</strong></div>
-    <div class="stat"><span>Total cobrado</span><strong class="money" id="repPaid">$ 0</strong></div>
-    <div class="stat"><span>Saldo por cobrar</span><strong class="money" id="repDebt">$ 0</strong></div>
-    <div class="stat"><span>Bultos pendientes de retiro</span><strong id="repStored">0</strong></div>
+    <div class="stat"><span>Cobrado en efectivo en este turno</span><strong class="money" id="repShiftCash">$ 0</strong></div>
+    <div class="stat"><span>Cobrado por medios electrónicos en este turno</span><strong class="money" id="repShiftElectronic">$ 0</strong></div>
+    <div class="stat"><span>Total cobrado en este turno</span><strong class="money" id="repShiftTotal">$ 0</strong></div>
+    <div class="stat"><span>Bultos actualmente en depósito</span><strong id="repStored">0</strong></div>
+   </div>
+   <div class="divider"></div>
+   <h3>Historial acumulado · todos los turnos</h3>
+   <div class="grid two">
+    <div class="stat"><span>Servicios registrados (histórico)</span><strong class="money" id="repBilled">$ 0</strong></div>
+    <div class="stat"><span>Total cobrado (histórico)</span><strong class="money" id="repPaid">$ 0</strong></div>
+    <div class="stat"><span>Saldo por cobrar (histórico)</span><strong class="money" id="repDebt">$ 0</strong></div>
    </div>
    <div class="divider"></div>
    <div class="actions">
@@ -227,14 +236,20 @@ function calcPaid(r){return (r.payments||[]).filter(p=>!p.voidedAt).reduce((s,p)
 function balance(r){return Math.max(0,Number(r.price||0)-calcPaid(r))}
 function fmtDate(iso){return iso?new Date(iso).toLocaleString('es-AR'):'—'}
 function updateDashboard(){
- $('statTotal').textContent=records.length;
- $('statStored').textContent=records.filter(r=>r.status==='stored').length;
- $('statDelivered').textContent=records.filter(r=>r.status==='delivered').length;
- $('statPending').textContent=money(records.reduce((s,r)=>s+balance(r),0));
+ const stored=records.filter(r=>r.status==='stored'),sh=activeShift(),turn=sh?shiftCashTotals(sh):{cashIn:0,nonCash:0};
+ // Los contadores superiores muestran solo la operación activa; los entregados siguen guardados en el historial.
+ $('statTotal').textContent=stored.length;
+ $('statStored').textContent=stored.length;
+ $('statDelivered').textContent=0;
+ $('statPending').textContent=money(stored.reduce((s,r)=>s+balance(r),0));
  $('repBilled').textContent=money(records.reduce((s,r)=>s+Number(r.price||0),0));
  $('repPaid').textContent=money(records.reduce((s,r)=>s+calcPaid(r),0));
  $('repDebt').textContent=money(records.reduce((s,r)=>s+balance(r),0));
- $('repStored').textContent=records.filter(r=>r.status==='stored').length;
+ $('repStored').textContent=stored.length;
+ if($('repShiftStatus'))$('repShiftStatus').textContent=sh?'Turno activo · '+sh.employee:'No hay caja abierta';
+ if($('repShiftCash'))$('repShiftCash').textContent=money(turn.cashIn);
+ if($('repShiftElectronic'))$('repShiftElectronic').textContent=money(turn.nonCash);
+ if($('repShiftTotal'))$('repShiftTotal').textContent=money(turn.cashIn+turn.nonCash);
  $('cloudSummary').textContent=cloudEnabled?'Conectado como '+(cloudUser?.email||'usuario autorizado')+'. La sincronización está habilitada.':'Sin configurar. Los datos se guardan localmente en este dispositivo.';
  $('storageState').textContent=cloudEnabled?'☁ Nube conectada':'● Guardado en este dispositivo';
  $('storageState').style.background=cloudEnabled?'#168653':'#ffffff18';
