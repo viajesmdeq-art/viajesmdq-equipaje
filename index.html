@@ -24,9 +24,9 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 </header>
 <main class="wrap">
  <div class="stats">
-  <div class="stat"><span>Bultos registrados</span><strong id="statTotal">0</strong></div>
+  <div class="stat"><span>Bultos en historial</span><strong id="statTotal">0</strong></div>
   <div class="stat"><span>En depósito</span><strong id="statStored">0</strong></div>
-  <div class="stat"><span>Entregados</span><strong id="statDelivered">0</strong></div>
+  <div class="stat"><span>Entregados (historial)</span><strong id="statDelivered">0</strong></div>
   <div class="stat"><span>Total por cobrar</span><strong class="money" id="statPending">$ 0</strong></div>
  </div>
  <nav class="tabs no-print">
@@ -100,7 +100,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
    <div class="listhead"><h2>Depósito e historial</h2><span class="tag" id="listCount">0 registros</span></div>
    <div class="searchrow">
     <input class="search" id="search" placeholder="Escaneá o buscá código de grupo, ticket, DNI o pasajero..." oninput="renderRecords()" onkeydown="if(event.key==='Enter'){renderRecords()}">
-    <select class="search" id="statusFilter" onchange="renderRecords()"><option value="all">Todos los estados</option><option value="stored">En depósito</option><option value="delivered">Entregados</option></select>
+    <select class="search" id="statusFilter" onchange="renderRecords()"><option value="stored" selected>En depósito (pendientes)</option><option value="all">Todos los estados · historial</option><option value="delivered">Solo entregados · historial</option></select>
     <select class="search" id="kindFilter" onchange="renderRecords()"><option value="all">Todos los bultos</option><option>Valija</option><option>Bolsa</option><option>Caja</option><option>Mochila</option><option>Otro</option></select>
    </div>
    <div class="actions no-print"><button class="sky small" onclick="printBatchLabels()">🏷 Imprimir etiquetas de los resultados</button><button class="secondary small" onclick="exportCSV()">⬇ Exportar CSV</button><button class="secondary small" onclick="window.print()">Imprimir listado</button></div>
@@ -147,7 +147,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="actions"><button class="danger" onclick="closeShift()">Cerrar turno y registrar entrega</button></div>
    </div>
   </div>
-  <div class="panel"><h2>Movimientos de caja y corrección de errores</h2><p class="sub">Los errores no se borran sin rastro: se anulan con motivo para mantener el control.</p><div id="paymentHistory"></div></div>
+  <div class="panel"><h2>Movimientos de caja y corrección de errores</h2><p class="sub">Por defecto se muestran solamente los movimientos del turno activo. Elegí el historial completo para consultar turnos anteriores; los movimientos anteriores nunca se borran al abrir una caja nueva.</p><div class="field"><label for="paymentShiftFilter">Qué movimientos mostrar</label><select id="paymentShiftFilter" onchange="renderPayments()"><option value="current" selected>Solo el turno actual</option><option value="all">Todos los turnos · historial completo</option></select></div><div id="paymentHistory"></div></div>
   <div class="panel"><h2>Historial de turnos cerrados</h2><div id="shiftHistory"></div></div>
  </section>
 
@@ -319,21 +319,21 @@ function saveRecord(){
 }
 function renderRecords(){
  const q=($('search')?.value||'').trim().toLowerCase(), st=$('statusFilter')?.value||'all', kind=$('kindFilter')?.value||'all';
- const filtered=records.filter(r=>{const hay=[r.id,r.passenger,r.dni,r.ticket,r.ticketCode,r.groupCode,r.description].join(' ').toLowerCase();return(!q||hay.includes(q))&&(st==='all'||r.status===st)&&(kind==='all'||r.kind===kind)});
+ const filtered=records.filter(r=>{const hay=[r.id,r.passenger,r.dni,r.ticket,r.ticketCode,r.groupCode,r.description].join(' ').toLowerCase();return(!q||hay.includes(q))&&(st==='all'||r.status===st)&&(kind==='all'||r.kind===kind)}).sort((a,b)=>String(b.receivedAt||'').localeCompare(String(a.receivedAt||'')));
  $('listCount').textContent=filtered.length+' bultos · '+new Set(filtered.map(r=>r.groupCode||r.ticketCode||r.id)).size+' grupos';
  const root=$('recordsList');if(!filtered.length){root.innerHTML='<div class="empty">No hay registros que coincidan con la búsqueda.</div>';return}
  const groups=new Map();filtered.forEach(r=>{const key=r.groupCode||r.ticketCode||r.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)});
  root.innerHTML=Array.from(groups.entries()).map(([code,items])=>{
   items.sort((a,b)=>(a.batchIndex||1)-(b.batchIndex||1)||String(a.ticket).localeCompare(String(b.ticket)));
   const first=items[0],allGroup=records.filter(r=>(r.groupCode||r.ticketCode||r.id)===code).sort((a,b)=>(a.batchIndex||1)-(b.batchIndex||1));
-  const paid=allGroup.reduce((n,r)=>n+calcPaid(r),0),total=allGroup.reduce((n,r)=>n+Number(r.price||0),0),due=Math.max(0,total-paid);
+  const visibleGroup=st==='stored'?allGroup.filter(r=>r.status==='stored'):allGroup;const paid=allGroup.reduce((n,r)=>n+calcPaid(r),0),total=allGroup.reduce((n,r)=>n+Number(r.price||0),0),due=Math.max(0,total-paid);
   const paidLabel=due<=.009?'PAGÓ':paid>0?'PAGO PARCIAL':'NO PAGÓ';
   const delivered=allGroup.filter(r=>r.status==='delivered').length;
   return `<article class="record ${delivered===allGroup.length?'delivered':'stored'}">
-   <div class="recordtop"><div><h3>📁 ${esc(first.passenger)} · ${allGroup.length} bulto(s)</h3><div class="meta">Código de grupo: <b>${esc(code)}</b> · DNI: <b>${esc(first.dni||'—')}</b></div></div><span class="pill ${delivered===allGroup.length?'delivered':'stored'}">${delivered===allGroup.length?'✓ Todos entregados':delivered?'📦 '+(allGroup.length-delivered)+' en depósito':'📦 En depósito'}</span></div>
+   <div class="recordtop"><div><h3>📁 ${esc(first.passenger)} · ${visibleGroup.length} bulto(s)${st==='stored'&&allGroup.length>visibleGroup.length?' pendientes':''}</h3><div class="meta">Código de grupo: <b>${esc(code)}</b> · DNI: <b>${esc(first.dni||'—')}</b></div></div><span class="pill ${delivered===allGroup.length?'delivered':'stored'}">${delivered===allGroup.length?'✓ Todos entregados':delivered?'📦 '+(allGroup.length-delivered)+' en depósito':'📦 En depósito'}</span></div>
    <div class="recordgrid"><div class="kv"><span>Total del grupo</span><b>${money(total)}</b></div><div class="kv"><span>Estado de pago</span><b style="color:${due<=.009?'#087343':paid>0?'#8b5a00':'#c93636'}">${due<=.009?'✓ PAGÓ':paid>0?'PAGO PARCIAL':'✕ NO PAGÓ'}</b><small class="meta">Cobrado: ${money(paid)}${due>.009?' · Falta: '+money(due):' · Sin saldo pendiente'}</small></div><div class="kv"><span>Ingreso</span><b>${esc(dateTime(first.receivedAt))}</b></div><div class="kv"><span>Retiro previsto</span><b>${esc(dateTime(first.pickupAt))}</b></div></div>
-   <div class="meta">Recibió: ${esc(first.receivedBy||'—')} · ${allGroup.length} ticket(s) correlativos: ${allGroup.map(r=>esc(r.ticket||'—')).join(', ')}</div>
-   <div style="margin-top:10px;border-top:1px solid #dce5ef;padding-top:8px"><b>Detalle de cada bulto</b>${allGroup.map(r=>`<div style="padding:9px 0;border-bottom:1px solid #e6edf5"><div class="recordtop"><div>${r.status==='stored'?`<label style="display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:12px;font-weight:700"><input type="checkbox" class="delivery-pick" data-group="${esc(code)}" value="${esc(r.id)}" style="width:18px;height:18px"> Seleccionar para entrega</label>`:''}<b>${esc(r.kind)} · Ticket N.º ${esc(r.ticket||'—')}</b><div class="meta">Bulto ${r.batchIndex||1}/${r.batchQuantity||allGroup.length} · ${money(r.unitPrice??r.price)} × ${r.stayDays||1} día(s)${Number(r.packingPrice||0)>0?' + embalaje '+money(r.packingPrice):''}</div></div><span class="pill ${r.status}">${r.status==='stored'?'En depósito':'Entregado'}</span></div><div class="meta">Pago: <b style="color:${balance(r)<=.009?'#087343':calcPaid(r)>0?'#8b5a00':'#c93636'}">${balance(r)<=.009?'PAGÓ':calcPaid(r)>0?'PAGO PARCIAL':'NO PAGÓ'}</b> · Ingreso: ${esc(dateTime(r.receivedAt))}${r.status==='delivered'?' · Entregado: '+esc(dateTime(r.deliveredAt)):''}</div><div class="actions no-print">${r.status==='stored'?`<button class="success small" onclick="deliverRecord('${r.id}')">✓ Marcar entregado</button>`:''}<button class="secondary small" onclick="editRecord('${r.id}')">Editar</button><button class="sky small" onclick="printLabel('${r.id}')">Etiqueta</button><button class="secondary small" onclick="quickPayment('${r.id}')">＋ Pago</button><button class="danger small" onclick="deleteRecord('${r.id}')">Eliminar</button></div></div>`).join('')}</div>
+   <div class="meta">Recibió: ${esc(first.receivedBy||'—')} · ${visibleGroup.length} ticket(s) en esta vista: ${visibleGroup.map(r=>esc(r.ticket||'—')).join(', ')}</div>
+   <div style="margin-top:10px;border-top:1px solid #dce5ef;padding-top:8px"><b>Detalle de cada bulto</b>${visibleGroup.map(r=>`<div style="padding:9px 0;border-bottom:1px solid #e6edf5"><div class="recordtop"><div>${r.status==='stored'?`<label style="display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:12px;font-weight:700"><input type="checkbox" class="delivery-pick" data-group="${esc(code)}" value="${esc(r.id)}" style="width:18px;height:18px"> Seleccionar para entrega</label>`:''}<b>${esc(r.kind)} · Ticket N.º ${esc(r.ticket||'—')}</b><div class="meta">Bulto ${r.batchIndex||1}/${r.batchQuantity||allGroup.length} · ${money(r.unitPrice??r.price)} × ${r.stayDays||1} día(s)${Number(r.packingPrice||0)>0?' + embalaje '+money(r.packingPrice):''}</div></div><span class="pill ${r.status}">${r.status==='stored'?'En depósito':'Entregado'}</span></div><div class="meta">Pago: <b style="color:${balance(r)<=.009?'#087343':calcPaid(r)>0?'#8b5a00':'#c93636'}">${balance(r)<=.009?'PAGÓ':calcPaid(r)>0?'PAGO PARCIAL':'NO PAGÓ'}</b> · Ingreso: ${esc(dateTime(r.receivedAt))}${r.status==='delivered'?' · Entregado: '+esc(dateTime(r.deliveredAt)):''}</div><div class="actions no-print">${r.status==='stored'?`<button class="success small" onclick="deliverRecord('${r.id}')">✓ Marcar entregado</button>`:''}<button class="secondary small" onclick="editRecord('${r.id}')">Editar</button><button class="sky small" onclick="printLabel('${r.id}')">Etiqueta</button><button class="secondary small" onclick="quickPayment('${r.id}')">＋ Pago</button><button class="danger small" onclick="deleteRecord('${r.id}')">Eliminar</button></div></div>`).join('')}</div>
    <div class="actions no-print">${delivered<allGroup.length?`<button class="success small" onclick="deliverGroup('${esc(code)}',false)">✓ Entregar todo el grupo</button><button class="sky small" onclick="deliverGroup('${esc(code)}',true)">📦 Entregar solo seleccionados</button>`:''}<button class="primary small" onclick="printGroupPack('${esc(code)}')">🖨 Imprimir duplicado por bulto + recibo del pasajero</button><button class="secondary small" onclick="printGroupReceipt('${esc(code)}')">🎟 Recibo con todos los tickets</button></div>
   </article>`;
  }).join('');updateDashboard();
@@ -695,13 +695,15 @@ function addPayment(){
 function quickPayment(recordId){const r=records.find(x=>x.id===recordId);if(!r)return;showTab('payments');renderPaymentSelect();$('paymentGroupCode').value=r.groupCode||r.ticketCode||r.id;updateGroupPaymentPreview();$('extraAmount').focus()}
 function renderPayments(){
  renderPaymentSelect();const root=$('paymentHistory');renderShiftUI();
- if(!payments.length){root.innerHTML='<div class="empty">Todavía no hay movimientos de caja.</div>';return}
- root.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Bulto</th><th>Pasajero</th><th>Importe</th><th>Medio</th><th>Cobró</th><th>Turno</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+payments.slice().sort((a,b)=>b.at.localeCompare(a.at)).map(p=>`<tr><td>${esc(dateTime(p.at))}</td><td>${esc(p.groupCode||p.code||p.recordId)}</td><td>${esc(p.passenger||'—')}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.by)}</td><td>${esc(shifts.find(x=>x.id===p.shiftId)?.employee||'Sin turno')}</td><td>${p.voidedAt?'ANULADO'+(p.voidReason?' · '+esc(p.voidReason):''):'Válido'}</td><td>${p.voidedAt?'—':`<button class="danger small" onclick="voidPayment('${p.id}')">Corregir/anular</button>`}</td></tr>`).join('')+'</tbody></table></div>';
+ const filter=$('paymentShiftFilter')?.value||'current',sh=activeShift();
+ const visiblePayments=filter==='all'?payments:payments.filter(p=>!!sh&&p.shiftId===sh.id);
+ if(!visiblePayments.length){root.innerHTML=filter==='all'?'<div class="empty">Todavía no hay movimientos de caja registrados.</div>':'<div class="empty">Este turno todavía no tiene movimientos de caja. Los cobros de turnos anteriores siguen guardados en el historial.</div>';return}
+ root.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Bulto</th><th>Pasajero</th><th>Importe</th><th>Medio</th><th>Cobró</th><th>Turno</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+visiblePayments.slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).map(p=>`<tr><td>${esc(dateTime(p.at))}</td><td>${esc(p.groupCode||p.code||p.recordId)}</td><td>${esc(p.passenger||'—')}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.by)}</td><td>${esc(shifts.find(x=>x.id===p.shiftId)?.employee||'Sin turno')}</td><td>${p.voidedAt?'ANULADO'+(p.voidReason?' · '+esc(p.voidReason):''):'Válido'}</td><td>${p.voidedAt?'—':`<button class="danger small" onclick="voidPayment('${p.id}')">Corregir/anular</button>`}</td></tr>`).join('')+'</tbody></table></div>';
 }
 function openShift(){
  if(activeShift()){alert('Ya hay una caja abierta. Cerrá ese turno antes de abrir otro.');return}
  const employee=$('shiftEmployee').value.trim(),opening=Number($('openingCash').value||0);if(!employee){alert('Ingresá el nombre de quien abre la caja.');return}if(opening<0){alert('El efectivo inicial no puede ser negativo.');return}
- const sh={id:id(),employee,openedAt:nowISO(),openingCash:opening,status:'open'};shifts.unshift(sh);localStorage.setItem(EMPKEY,employee);persistLocal();renderPayments();if(cloudEnabled)syncCloud();alert('Caja abierta para '+employee+'.');
+ const sh={id:id(),employee,openedAt:nowISO(),openingCash:opening,status:'open'};shifts.unshift(sh);localStorage.setItem(EMPKEY,employee);if($('paymentShiftFilter'))$('paymentShiftFilter').value='current';persistLocal();renderPayments();if(cloudEnabled)syncCloud();alert('Caja abierta para '+employee+'.');
 }
 function addExpense(){
  const sh=activeShift(),amount=Number($('expenseAmount').value),note=$('expenseNote').value.trim();if(!sh){alert('No hay una caja abierta.');return}if(!(amount>0)||!note){alert('Ingresá un importe y el motivo del gasto/retiro.');return}
