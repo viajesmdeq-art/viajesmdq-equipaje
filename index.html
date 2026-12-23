@@ -14,6 +14,15 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 #pickupChangeReasonWrap{grid-column:1/-1}
 .alarm-panel{border-left:5px solid #00a5e8}
 .alarm-item{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.shift-card{border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#fff;overflow:hidden}
+.shift-card summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;cursor:pointer;font-weight:750;color:var(--navy)}
+.shift-card summary::-webkit-details-marker{display:none}
+.shift-card summary::after{content:'⌄';font-size:22px;line-height:1;color:var(--navy);flex:none}
+.shift-card[open] summary::after{content:'⌃'}
+.shift-card[open] summary{border-bottom:1px solid var(--line);background:#f5f8fc}
+.shift-card-body{padding:12px}
+.shift-card-title{min-width:0}
+.shift-card-title small{display:block;color:var(--muted);font-size:11px;font-weight:500}
 @media(min-width:650px){.wrap{padding:22px 18px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.searchrow{grid-template-columns:2fr 1fr 1fr}.modalback{align-items:center}.recordgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{.top,.tabs,.actions,.no-print,.foot{display:none!important}body{background:#fff;padding:0}.wrap{max-width:none;padding:0}.panel,.record{box-shadow:none;break-inside:avoid}.record{border:1px solid #aaa}.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -154,7 +163,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="actions"><button class="secondary" onclick="addExpense()">Registrar gasto/retiro</button></div>
     <div id="shiftTotals"></div>
     <div class="divider"></div>
-    <div class="grid two"><div class="field"><label for="countedCash">Efectivo contado al cierre ($) *</label><input id="countedCash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Contá los billetes y monedas"></div><div class="field"><label for="countedAccount">Dinero contado en cuenta / medios electrónicos ($) *</label><input id="countedAccount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Transferencias, débito, crédito"></div><div class="field"><label for="handedTo">Entregado a / responsable que recibe *</label><input id="handedTo" placeholder="Nombre de quien recibe la caja"></div></div>
+    <div class="grid two"><div class="field"><label for="countedCash">Efectivo contado al cierre ($) *</label><input id="countedCash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Contá los billetes y monedas"></div><div class="field"><label for="countedAccount">Dinero contado en cuenta / medios electrónicos ($) *</label><input id="countedAccount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Transferencias, débito, crédito"></div><div class="field"><label for="closedBy">Nombre de quien cierra la caja *</label><input id="closedBy" placeholder="Nombre y apellido de quien cierra"></div><div class="field"><label for="handedTo">Entregado a / responsable que recibe *</label><input id="handedTo" placeholder="Nombre de quien recibe la caja"></div></div>
     <div class="field" style="margin-top:10px"><label for="closeNote">Observaciones del cierre</label><input id="closeNote" placeholder="Diferencias o aclaraciones"></div>
     <div class="actions"><button class="danger" onclick="closeShift()">Cerrar turno y registrar entrega</button></div>
    </div>
@@ -749,10 +758,17 @@ function addExpense(){
  if(!confirm('Registrar salida de efectivo por '+money(amount)+'?'))return;expenses.unshift({id:id(),shiftId:sh.id,amount,note,by:sh.employee,at:nowISO()});$('expenseAmount').value='';$('expenseNote').value='';persistLocal();renderPayments();if(cloudEnabled)syncCloud();
 }
 function closeShift(){
- const sh=activeShift();if(!sh)return;const counted=Number($('countedCash').value),countedAccount=Number($('countedAccount').value),handedTo=$('handedTo').value.trim();if($('countedCash').value===''||$('countedAccount').value===''||counted<0||countedAccount<0||!handedTo){alert('Ingresá el efectivo contado, el saldo contado en cuentas/medios electrónicos y el nombre de quien recibe la entrega.');return}
+ const sh=activeShift();if(!sh)return;
+ const counted=Number($('countedCash').value),countedAccount=Number($('countedAccount').value),closedBy=$('closedBy').value.trim(),handedTo=$('handedTo').value.trim();
+ if($('countedCash').value===''||$('countedAccount').value===''||counted<0||countedAccount<0||!closedBy||!handedTo){alert('Ingresá el efectivo contado, el saldo en cuentas/medios electrónicos, el nombre de quien cierra y quién recibe la entrega.');return}
  const totals=shiftCashTotals(sh),expectedCash=Number(sh.openingCash||0)+totals.cashIn-totals.cashOut,expectedAccount=totals.nonCash,expectedTotal=expectedCash+expectedAccount,diffCash=Math.round((counted-expectedCash)*100)/100,diffAccount=Math.round((countedAccount-expectedAccount)*100)/100,diff=Math.round((counted+countedAccount-expectedTotal)*100)/100;
- if(!confirm('Cerrar caja de '+sh.employee+'?\nEfectivo esperado: '+money(expectedCash)+' · contado: '+money(counted)+'\nCuenta/medios esperados: '+money(expectedAccount)+' · contado: '+money(countedAccount)+'\nTOTAL esperado: '+money(expectedTotal)+' · TOTAL contado: '+money(counted+countedAccount)+'\nDiferencia total: '+money(diff)+'\nEntrega a: '+handedTo))return;
- Object.assign(sh,{status:'closed',closedAt:nowISO(),cashIn:totals.cashIn,cashOut:totals.cashOut,otherPayments:totals.nonCash,transferIn:totals.transfer,debitIn:totals.debit,creditIn:totals.credit,expectedCash,expectedAccount,expectedTotal,countedCash:counted,countedAccount,countedTotal:counted+countedAccount,difference:diff,differenceCash:diffCash,differenceAccount:diffAccount,handedTo,closeNote:$('closeNote').value.trim()});persistLocal();$('countedCash').value='';$('countedAccount').value='';$('handedTo').value='';$('closeNote').value='';renderPayments();updateDashboard();if(cloudEnabled)syncCloud();alert('Turno cerrado. '+(diff===0?'El total de caja coincide.':'Quedó registrada una diferencia total de '+money(diff)+'.'));
+ if(!confirm('Cerrar caja de '+sh.employee+'?\nCierra: '+closedBy+'\nEfectivo esperado: '+money(expectedCash)+' · contado: '+money(counted)+'\nCuenta/medios esperados: '+money(expectedAccount)+' · contado: '+money(countedAccount)+'\nTOTAL esperado: '+money(expectedTotal)+' · TOTAL contado: '+money(counted+countedAccount)+'\nDiferencia total: '+money(diff)+'\nEntrega a: '+handedTo))return;
+ Object.assign(sh,{status:'closed',closedAt:nowISO(),closedBy,cashIn:totals.cashIn,cashOut:totals.cashOut,otherPayments:totals.nonCash,transferIn:totals.transfer,debitIn:totals.debit,creditIn:totals.credit,expectedCash,expectedAccount,expectedTotal,countedCash:counted,countedAccount,countedTotal:counted+countedAccount,difference:diff,differenceCash:diffCash,differenceAccount:diffAccount,handedTo,closeNote:$('closeNote').value.trim()});
+ persistLocal();
+ $('countedCash').value='';$('countedAccount').value='';$('closedBy').value='';$('handedTo').value='';$('closeNote').value='';
+ renderPayments();updateDashboard();if(cloudEnabled)syncCloud();
+ alert('Turno cerrado. '+(diff===0?'El total de caja coincide.':'Quedó registrada una diferencia total de '+money(diff)+'.'));
+ if(confirm('¿Querés imprimir el informe de cierre de caja?'))printShiftReport(sh.id);
 }
 function voidPayment(paymentId){
  const p=payments.find(x=>x.id===paymentId);if(!p||p.voidedAt)return;const reason=prompt('Motivo de la corrección/anulación del pago. El movimiento quedará registrado como anulado:');if(reason===null)return;if(!reason.trim()){alert('Escribí el motivo para dejar constancia.');return}
@@ -760,11 +776,113 @@ function voidPayment(paymentId){
  p.voidedAt=nowISO();p.voidReason=reason.trim();const r=records.find(x=>x.id===p.recordId);if(r){const rp=(r.payments||[]).find(x=>x.id===p.id);if(rp){rp.voidedAt=p.voidedAt;rp.voidReason=p.voidReason}}
  shifts.filter(x=>x.status==='closed').forEach(sh=>{const t=shiftCashTotals(sh);sh.cashIn=t.cashIn;sh.cashOut=t.cashOut;sh.otherPayments=t.other;sh.expectedCash=Number(sh.openingCash||0)+t.cashIn-t.cashOut;sh.expectedAccount=t.nonCash;sh.expectedTotal=sh.expectedCash+sh.expectedAccount;sh.countedTotal=Number(sh.countedCash||0)+Number(sh.countedAccount||0);sh.difference=Math.round((sh.countedTotal-sh.expectedTotal)*100)/100});persistLocal();renderPayments();renderRecords();updateDashboard();if(cloudEnabled)syncCloud();alert('Pago anulado con constancia del motivo.');
 }
+
+function printShiftReport(shiftId){
+ const sh=shifts.find(x=>String(x.id)===String(shiftId));
+ if(!sh||sh.status!=='closed'){alert('No se encontró el turno cerrado para imprimir.');return}
+ const start=Date.parse(sh.openedAt),end=Date.parse(sh.closedAt);
+ const inRange=value=>{const t=Date.parse(value||'');return Number.isFinite(t)&&t>=start&&t<=end};
+ const received=records.filter(r=>inRange(r.receivedAt));
+ const delivered=records.filter(r=>inRange(r.deliveredAt));
+ const ps=payments.filter(p=>p.shiftId===sh.id).slice().sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+ const es=expenses.filter(e=>e.shiftId===sh.id).slice().sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+ const totals=shiftCashTotals(sh);
+ const expectedCash=Number(sh.expectedCash??(Number(sh.openingCash||0)+totals.cashIn-totals.cashOut));
+ const expectedAccount=Number(sh.expectedAccount??totals.nonCash);
+ const expectedTotal=Number(sh.expectedTotal??(expectedCash+expectedAccount));
+ const countedCash=Number(sh.countedCash||0),countedAccount=Number(sh.countedAccount||0),countedTotal=Number(sh.countedTotal??(countedCash+countedAccount));
+ const report=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de caja Viajes MDQ</title>
+ <style>
+ @page{size:A4;margin:14mm}
+ *{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#172033;margin:0}
+ h1{font-size:22px;color:#0B2559;margin:0}h2{font-size:16px;color:#0B2559;margin:20px 0 8px}
+ .head{border-bottom:3px solid #00B2FE;padding-bottom:10px;margin-bottom:14px}
+ .muted{color:#65718a;font-size:11px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+ .box{border:1px solid #dce5f0;border-radius:7px;padding:9px}.box span{display:block;color:#65718a;font-size:10px}.box b{display:block;font-size:15px;margin-top:4px}
+ table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:10px}
+ th,td{border-bottom:1px solid #dce5f0;padding:6px;text-align:left;vertical-align:top}
+ th{background:#f2f6fb;color:#0B2559}.right{text-align:right}
+ .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:42px}.sign div{border-top:1px solid #555;padding-top:6px}
+ .note{border:1px solid #dce5f0;padding:9px;border-radius:6px;margin-top:12px}
+ </style></head><body>
+ <div class="head"><h1>VIAJES MDQ · INFORME DE CIERRE DE CAJA</h1><div class="muted">Terminal de Mar del Plata · Local 3B</div></div>
+ <div class="grid">
+  <div class="box"><span>Abrió la caja</span><b>${esc(sh.employee||'—')}</b></div>
+  <div class="box"><span>Cerró la caja</span><b>${esc(sh.closedBy||'—')}</b></div>
+  <div class="box"><span>Entregó a</span><b>${esc(sh.handedTo||'—')}</b></div>
+  <div class="box"><span>Fecha de apertura</span><b>${esc(dateTime(sh.openedAt))}</b></div>
+  <div class="box"><span>Fecha de cierre</span><b>${esc(dateTime(sh.closedAt))}</b></div>
+  <div class="box"><span>Observaciones</span><b>${esc(sh.closeNote||'—')}</b></div>
+ </div>
+ <h2>Resumen de dinero</h2>
+ <div class="grid">
+  <div class="box"><span>Efectivo inicial</span><b>${money(sh.openingCash)}</b></div>
+  <div class="box"><span>Cobros en efectivo</span><b>${money(totals.cashIn)}</b></div>
+  <div class="box"><span>Transferencias</span><b>${money(totals.transfer)}</b></div>
+  <div class="box"><span>Débito</span><b>${money(totals.debit)}</b></div>
+  <div class="box"><span>Crédito</span><b>${money(totals.credit)}</b></div>
+  <div class="box"><span>Otros medios electrónicos</span><b>${money(totals.other)}</b></div>
+  <div class="box"><span>Gastos / retiros de efectivo</span><b>${money(totals.cashOut)}</b></div>
+  <div class="box"><span>Total esperado</span><b>${money(expectedTotal)}</b></div>
+  <div class="box"><span>Total contado</span><b>${money(countedTotal)}</b></div>
+  <div class="box"><span>Diferencia</span><b>${money(sh.difference)}</b></div>
+ </div>
+ <p><b>Efectivo esperado:</b> ${money(expectedCash)} · <b>Efectivo contado:</b> ${money(countedCash)}<br>
+ <b>Cuenta/medios esperados:</b> ${money(expectedAccount)} · <b>Cuenta/medios contados:</b> ${money(countedAccount)}</p>
+ <h2>Control de bultos</h2>
+ <div class="grid">
+  <div class="box"><span>Bultos recibidos durante el turno</span><b>${received.length}</b></div>
+  <div class="box"><span>Bultos entregados durante el turno</span><b>${delivered.length}</b></div>
+  <div class="box"><span>Bultos que siguen en depósito de los recibidos en el turno</span><b>${received.filter(r=>r.status==='stored').length}</b></div>
+ </div>
+ <h2>Detalle de cobros</h2>
+ <table><thead><tr><th>Fecha</th><th>Grupo / ticket</th><th>Pasajero</th><th>Medio</th><th>Importe</th><th>Cobró</th><th>Estado</th></tr></thead><tbody>
+ ${ps.length?ps.map(p=>'<tr><td>'+esc(dateTime(p.at))+'</td><td>'+esc(p.groupCode||p.code||p.recordId||'—')+'</td><td>'+esc(p.passenger||'—')+'</td><td>'+esc(p.method||'—')+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.by||'—')+'</td><td>'+(p.voidedAt?'ANULADO':'Válido')+'</td></tr>').join(''):'<tr><td colspan="7">No hubo cobros en este turno.</td></tr>'}
+ </tbody></table>
+ <h2>Detalle de gastos / retiros</h2>
+ <table><thead><tr><th>Fecha</th><th>Motivo</th><th>Importe</th><th>Registró</th></tr></thead><tbody>
+ ${es.length?es.map(e=>'<tr><td>'+esc(dateTime(e.at))+'</td><td>'+esc(e.note||'—')+'</td><td>'+money(e.amount)+'</td><td>'+esc(e.by||'—')+'</td></tr>').join(''):'<tr><td colspan="4">No hubo gastos ni retiros.</td></tr>'}
+ </tbody></table>
+ <div class="sign"><div>Firma de quien abrió: ${esc(sh.employee||'—')}</div><div>Firma de quien cerró: ${esc(sh.closedBy||'—')}</div></div>
+ </body></html>`;
+ const w=window.open('','_blank');
+ if(!w){alert('El navegador bloqueó la impresión. Permití ventanas emergentes e intentá otra vez.');return}
+ w.document.write(report);w.document.close();w.onload=()=>setTimeout(()=>w.print(),300);
+}
+
 function renderShiftUI(){
  const sh=activeShift(),status=$('shiftStatus'),openForm=$('openShiftForm'),activePanel=$('activeShiftPanel');if(!status)return;
  if(!sh){status.textContent='Caja cerrada. Abrí un turno antes de registrar cobros.';status.className='notice';openForm.classList.remove('hidden');activePanel.classList.add('hidden')}
  else{const t=shiftCashTotals(sh),expected=Number(sh.openingCash||0)+t.cashIn-t.cashOut;status.textContent='CAJA ABIERTA · '+sh.employee+' · Desde '+dateTime(sh.openedAt);status.className='notice oknotice';openForm.classList.add('hidden');activePanel.classList.remove('hidden');$('shiftTotals').innerHTML=`<div class="recordgrid"><div class="kv"><span>Efectivo inicial</span><b>${money(sh.openingCash)}</b></div><div class="kv"><span>Cobros en efectivo</span><b>${money(t.cashIn)}</b></div><div class="kv"><span>Transferencias (con recargo)</span><b>${money(t.transfer)}</b></div><div class="kv"><span>Débito</span><b>${money(t.debit)}</b></div><div class="kv"><span>Crédito</span><b>${money(t.credit)}</b></div><div class="kv"><span>Otros medios</span><b>${money(t.other)}</b></div><div class="kv"><span>Gastos/retiros de efectivo</span><b>${money(t.cashOut)}</b></div><div class="kv"><span>Efectivo esperado</span><b>${money(expected)}</b></div><div class="kv"><span>Total esperado en efectivo + cuentas</span><b>${money(expected+t.nonCash)}</b></div></div>`}
- const hist=$('shiftHistory');if(hist)hist.innerHTML=shifts.filter(x=>x.status==='closed').length?'<div class="tablewrap"><table><thead><tr><th>Empleado</th><th>Apertura</th><th>Cierre</th><th>Inicial</th><th>Cobros efectivo</th><th>Gastos</th><th>Efectivo esperado</th><th>Cuenta esperada</th><th>Total esperado</th><th>Total contado</th><th>Diferencia total</th><th>Entregado a</th></tr></thead><tbody>'+shifts.filter(x=>x.status==='closed').map(x=>`<tr><td>${esc(x.employee)}</td><td>${esc(dateTime(x.openedAt))}</td><td>${esc(dateTime(x.closedAt))}</td><td>${money(x.openingCash)}</td><td>${money(x.cashIn)}</td><td>${money(x.cashOut)}</td><td>${money(x.expectedCash)}</td><td>${money(x.expectedAccount??x.otherPayments??0)}</td><td>${money(x.expectedTotal??x.expectedCash+(x.expectedAccount??x.otherPayments??0))}</td><td>${money(x.countedTotal??(Number(x.countedCash||0)+Number(x.countedAccount||0)))}</td><td>${money(x.difference)}</td><td>${esc(x.handedTo)}</td></tr>`).join('')+'</tbody></table></div>':'<div class="empty">Todavía no hay turnos cerrados.</div>';
+ const hist=$('shiftHistory');
+ if(hist){
+  const closedShifts=shifts.filter(x=>x.status==='closed');
+  hist.innerHTML=closedShifts.length?closedShifts.map(x=>{
+   const total=x.expectedTotal??(Number(x.expectedCash||0)+Number(x.expectedAccount??x.otherPayments??0));
+   const counted=x.countedTotal??(Number(x.countedCash||0)+Number(x.countedAccount||0));
+   return `<details class="shift-card">
+    <summary><span class="shift-card-title">${esc(x.employee||'Empleado sin nombre')} · ${esc(dateTime(x.closedAt))}<small>Abrió: ${esc(x.employee||'—')} · Cerró: ${esc(x.closedBy||'—')} · Total: ${money(total)}</small></span></summary>
+    <div class="shift-card-body">
+     <div class="recordgrid">
+      <div class="kv"><span>Apertura</span><b>${esc(dateTime(x.openedAt))}</b></div>
+      <div class="kv"><span>Cierre</span><b>${esc(dateTime(x.closedAt))}</b></div>
+      <div class="kv"><span>Efectivo inicial</span><b>${money(x.openingCash)}</b></div>
+      <div class="kv"><span>Cobros efectivo</span><b>${money(x.cashIn)}</b></div>
+      <div class="kv"><span>Gastos / retiros</span><b>${money(x.cashOut)}</b></div>
+      <div class="kv"><span>Efectivo esperado</span><b>${money(x.expectedCash)}</b></div>
+      <div class="kv"><span>Cuenta / medios esperados</span><b>${money(x.expectedAccount??x.otherPayments??0)}</b></div>
+      <div class="kv"><span>Total esperado</span><b>${money(total)}</b></div>
+      <div class="kv"><span>Total contado</span><b>${money(counted)}</b></div>
+      <div class="kv"><span>Diferencia</span><b>${money(x.difference)}</b></div>
+      <div class="kv"><span>Cerró la caja</span><b>${esc(x.closedBy||'—')}</b></div>
+      <div class="kv"><span>Entregado a</span><b>${esc(x.handedTo||'—')}</b></div>
+     </div>
+     ${x.closeNote?'<p class="meta">Observaciones: '+esc(x.closeNote)+'</p>':''}
+     <div class="actions no-print"><button class="primary small" onclick="printShiftReport('${esc(x.id)}')">🖨 Imprimir informe de este turno</button></div>
+    </div>
+   </details>`;
+  }).join(''):'<div class="empty">Todavía no hay turnos cerrados.</div>';
+ }
 }
 
 
