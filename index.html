@@ -470,7 +470,6 @@ async function deleteRecord(recordId){
   );
 
   persistLocal();
-  if($('receivedBy'))$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
   renderRecords();
   renderPayments();
   renderPaymentSelect();
@@ -1314,6 +1313,7 @@ async function connectCloud(){
   );
 
   persistLocal();
+  if($('receivedBy'))$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
   renderRecords();
   renderPayments();
   updateDashboard();
@@ -1663,7 +1663,7 @@ function findMDQTicket(qrText, stage = 'passenger') {
  
  
 loadLocal();
-$('receivedBy').value=localStorage.getItem(EMPKEY)||'';
+$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
 checkPickupAlarms();
 setInterval(checkPickupAlarms,30000);
 updatePriceTotal();
