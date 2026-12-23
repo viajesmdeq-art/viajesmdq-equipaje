@@ -845,9 +845,31 @@ function printShiftReport(shiftId){
  </tbody></table>
  <div class="sign"><div>Firma de quien abrió: ${esc(sh.employee||'—')}</div><div>Firma de quien cerró: ${esc(sh.closedBy||'—')}</div></div>
  </body></html>`;
- const w=window.open('','_blank');
- if(!w){alert('El navegador bloqueó la impresión. Permití ventanas emergentes e intentá otra vez.');return}
- w.document.write(report);w.document.close();w.onload=()=>setTimeout(()=>w.print(),300);
+ const frame=document.createElement('iframe');
+ frame.title='Informe de cierre de caja';
+ frame.setAttribute('aria-hidden','true');
+ frame.style.position='fixed';
+ frame.style.left='-10000px';
+ frame.style.top='0';
+ frame.style.width='1px';
+ frame.style.height='1px';
+ frame.style.border='0';
+ frame.onload=()=>{
+  setTimeout(()=>{
+   try{
+    const printWindow=frame.contentWindow;
+    if(!printWindow)throw new Error('No se pudo preparar el informe.');
+    printWindow.focus();
+    printWindow.print();
+   }catch(error){
+    alert('No se pudo abrir el diálogo de impresión: '+error.message);
+   }finally{
+    setTimeout(()=>frame.remove(),1000);
+   }
+  },250);
+ };
+ document.body.appendChild(frame);
+ frame.srcdoc=report;
 }
 
 function renderShiftUI(){
@@ -856,7 +878,7 @@ function renderShiftUI(){
  else{const t=shiftCashTotals(sh),expected=Number(sh.openingCash||0)+t.cashIn-t.cashOut;status.textContent='CAJA ABIERTA · '+sh.employee+' · Desde '+dateTime(sh.openedAt);status.className='notice oknotice';openForm.classList.add('hidden');activePanel.classList.remove('hidden');$('shiftTotals').innerHTML=`<div class="recordgrid"><div class="kv"><span>Efectivo inicial</span><b>${money(sh.openingCash)}</b></div><div class="kv"><span>Cobros en efectivo</span><b>${money(t.cashIn)}</b></div><div class="kv"><span>Transferencias (con recargo)</span><b>${money(t.transfer)}</b></div><div class="kv"><span>Débito</span><b>${money(t.debit)}</b></div><div class="kv"><span>Crédito</span><b>${money(t.credit)}</b></div><div class="kv"><span>Otros medios</span><b>${money(t.other)}</b></div><div class="kv"><span>Gastos/retiros de efectivo</span><b>${money(t.cashOut)}</b></div><div class="kv"><span>Efectivo esperado</span><b>${money(expected)}</b></div><div class="kv"><span>Total esperado en efectivo + cuentas</span><b>${money(expected+t.nonCash)}</b></div></div>`}
  const hist=$('shiftHistory');
  if(hist){
-  const closedShifts=shifts.filter(x=>x.status==='closed');
+  const closedShifts=shifts.filter(x=>x.status==='closed').slice().sort((a,b)=>(Date.parse(b.closedAt||'')||Date.parse(b.openedAt||'')||0)-(Date.parse(a.closedAt||'')||Date.parse(a.openedAt||'')||0));
   hist.innerHTML=closedShifts.length?closedShifts.map(x=>{
    const total=x.expectedTotal??(Number(x.expectedCash||0)+Number(x.expectedAccount??x.otherPayments??0));
    const counted=x.countedTotal??(Number(x.countedCash||0)+Number(x.countedAccount||0));
