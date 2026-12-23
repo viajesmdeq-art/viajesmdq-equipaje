@@ -1060,17 +1060,31 @@ async function enablePickupAlarms(){
 function checkPickupAlarms(){
  const now=Date.now(),state=pickupAlarmState();
  const pending=records.filter(r=>r.status==='stored'&&r.pickupAt&&Number.isFinite(Date.parse(r.pickupAt)));
- for(const r of pending){
-  const due=Date.parse(r.pickupAt),idKey=String(r.id),key=idKey+'|'+r.pickupAt;
-  if(state[idKey]&&state[idKey].schedule!==r.pickupAt)delete state[idKey];
-  const item=state[idKey]||{schedule:r.pickupAt};
-  const who=r.passenger||'Pasajero',ticket=r.ticket||r.id;
-  if(now>=due-15*60*1000&&now<due&&!item.before){pickupAlarmNotify('Retiro próximo · Viajes MDQ',who+' · Ticket '+ticket+' · Faltan 15 minutos.',key+'|before');item.before=true;item.lastNotice=now}
-  if(now>=due&&!item.atTime){pickupAlarmNotify('Horario de retiro · Viajes MDQ',who+' · Ticket '+ticket+' · La valija debe retirarse ahora.',key+'|ontime');item.atTime=true;item.lastNotice=now}
-  else if(now>=due&&item.atTime&&now-(item.lastNotice||due)>=30*60*1000){pickupAlarmNotify('Retiro atrasado · Viajes MDQ',who+' · Ticket '+ticket+' · Sigue pendiente en depósito.',key+'|overdue|'+Math.floor(now/(30*60*1000)));item.lastNotice=now}
-  state[idKey]=item;
+ const groups=new Map();
+ pending.forEach(r=>{
+  const group=String(r.groupCode||r.ticketCode||r.id),key=group+'|'+r.pickupAt;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ });
+ for(const [key,items] of groups){
+  const due=Date.parse(items[0].pickupAt),item=state[key]||{};
+  const who=items[0].passenger||'Pasajero',tickets=items.map(r=>r.ticket||r.id).join(', ');
+  const detail=items.length+' bulto(s) · Ticket(s) '+tickets;
+  if(now>=due-15*60*1000&&now<due&&!item.before){
+   pickupAlarmNotify('Retiro próximo · Viajes MDQ',who+' · '+detail+' · Faltan 15 minutos.',key+'|before');
+   item.before=true;item.lastNotice=now;
+  }
+  if(now>=due&&!item.atTime){
+   pickupAlarmNotify('Horario de retiro · Viajes MDQ',who+' · '+detail+' · Retiro previsto ahora.',key+'|ontime');
+   item.atTime=true;item.lastNotice=now;
+  }else if(now>=due&&item.atTime&&now-(item.lastNotice||due)>=30*60*1000){
+   pickupAlarmNotify('Retiro atrasado · Viajes MDQ',who+' · '+detail+' · Sigue pendiente en depósito.',key+'|overdue|'+Math.floor(now/(30*60*1000)));
+   item.lastNotice=now;
+  }
+  state[key]=item;
  }
- const ids=new Set(pending.map(r=>String(r.id)));Object.keys(state).forEach(id=>{if(!ids.has(id))delete state[id]});
+ const activeKeys=new Set(groups.keys());
+ Object.keys(state).forEach(key=>{if(!activeKeys.has(key))delete state[key]});
  savePickupAlarmState(state);renderPickupAlarmList();
 }
 function renderPickupAlarmList(){
