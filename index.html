@@ -184,11 +184,11 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="stat"><span>Bultos actualmente en depósito</span><strong id="repStored">0</strong></div>
    </div>
    <div class="divider"></div>
-   <h3>Historial acumulado · todos los turnos</h3>
+   <h3>Acumulado de la jornada · todos los turnos del día</h3>
    <div class="grid two">
-    <div class="stat"><span>Servicios registrados (histórico)</span><strong class="money" id="repBilled">$ 0</strong></div>
-    <div class="stat"><span>Total cobrado (histórico)</span><strong class="money" id="repPaid">$ 0</strong></div>
-    <div class="stat"><span>Saldo por cobrar (histórico)</span><strong class="money" id="repDebt">$ 0</strong></div>
+    <div class="stat"><span>Servicios registrados hoy</span><strong class="money" id="repBilled">$ 0</strong></div>
+    <div class="stat"><span>Total cobrado hoy</span><strong class="money" id="repPaid">$ 0</strong></div>
+    <div class="stat"><span>Saldo de los bultos ingresados hoy</span><strong class="money" id="repDebt">$ 0</strong></div>
    </div>
    <div class="divider"></div>
    <div class="actions">
@@ -244,6 +244,7 @@ const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(Number(n)||0);
 const nowISO=()=>new Date().toISOString();
 const dateTime=iso=>iso?new Date(iso).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}):'—';
+const localDateKey=value=>{const d=value?new Date(value):new Date();if(Number.isNaN(d.getTime()))return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function loadLocal(){try{records=JSON.parse(localStorage.getItem(DBKEY)||'[]');if(!Array.isArray(records))records=[]}catch{records=[]}try{payments=JSON.parse(localStorage.getItem(PAYKEY)||'[]');if(!Array.isArray(payments))payments=[]}catch{payments=[]}try{shifts=JSON.parse(localStorage.getItem(SHIFTKEY)||'[]');if(!Array.isArray(shifts))shifts=[]}catch{shifts=[]}try{expenses=JSON.parse(localStorage.getItem(EXPENSEKEY)||'[]');if(!Array.isArray(expenses))expenses=[]}catch{expenses=[]}}
 function persistLocal(){localStorage.setItem(DBKEY,JSON.stringify(records));localStorage.setItem(PAYKEY,JSON.stringify(payments));localStorage.setItem(SHIFTKEY,JSON.stringify(shifts));localStorage.setItem(EXPENSEKEY,JSON.stringify(expenses))}
@@ -263,9 +264,12 @@ function updateDashboard(){
  $('statStored').textContent=stored.length;
  $('statDelivered').textContent=0;
  $('statPending').textContent=money(stored.reduce((s,r)=>s+balance(r),0));
- $('repBilled').textContent=money(records.reduce((s,r)=>s+Number(r.price||0),0));
- $('repPaid').textContent=money(records.reduce((s,r)=>s+calcPaid(r),0));
- $('repDebt').textContent=money(records.reduce((s,r)=>s+balance(r),0));
+ const today=localDateKey();
+ const todayRecords=records.filter(r=>localDateKey(r.receivedAt)===today);
+ const paidToday=payments.filter(p=>!p.voidedAt&&localDateKey(p.at)===today).reduce((sum,p)=>sum+Number(p.amount||0),0);
+ $('repBilled').textContent=money(todayRecords.reduce((sum,r)=>sum+Number(r.price||0),0));
+ $('repPaid').textContent=money(paidToday);
+ $('repDebt').textContent=money(todayRecords.reduce((sum,r)=>sum+balance(r),0));
  $('repStored').textContent=stored.length;
  if($('repShiftStatus'))$('repShiftStatus').textContent=sh?'Turno activo · '+sh.employee:'No hay caja abierta';
  if($('repShiftCash'))$('repShiftCash').textContent=money(turn.cashIn);
@@ -360,7 +364,9 @@ function saveRecord(){
   });
  }
  localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();if(cloudEnabled)syncCloud();
- alert('Se registraron '+created.length+' bulto(s). Cada uno tiene un ticket único para imprimir y pegar.');showTab('inventory');
+ alert('Se registraron '+created.length+' bulto(s). Cada uno tiene un ticket único.');
+ showTab('inventory');
+ if(confirm('¿Querés imprimir ahora los tickets y el recibo de esta recepción?'))printGroupPack(sharedCode);
 }
 function renderRecords(){
  const q=($('search')?.value||'').trim().toLowerCase(), st=$('statusFilter')?.value||'all', kind=$('kindFilter')?.value||'all';
@@ -695,7 +701,16 @@ window.onload=()=>{
 </html>`;
 }
  
-function printGroupPack(code){const w=window.open('','_blank');if(!w){alert('Permití ventanas emergentes para imprimir.');return}w.document.write(printShell(groupPrintHTML(code,true),'Tickets duplicados y recibo Viajes MDQ'));w.document.close()}
+function printGroupPack(code){
+ const html=printShell(groupPrintHTML(code,true),'Tickets duplicados y recibo Viajes MDQ');
+ const frame=document.createElement('iframe');
+ frame.title='Impresión de tickets Viajes MDQ';
+ frame.setAttribute('aria-hidden','true');
+ frame.style.position='fixed';frame.style.left='-10000px';frame.style.top='0';frame.style.width='1px';frame.style.height='1px';frame.style.border='0';
+ frame.onload=()=>{try{frame.contentWindow.addEventListener('afterprint',()=>frame.remove(),{once:true});}catch(e){};setTimeout(()=>{try{if(frame.isConnected)frame.contentWindow.print()}catch(e){alert('No se pudo abrir la impresión. Volvé a intentarlo desde el historial de bolsos.')}},1400);};
+ document.body.appendChild(frame);frame.srcdoc=html;
+ setTimeout(()=>{if(frame.isConnected)frame.remove()},120000);
+}
 function printGroupReceipt(code){const html=groupPrintHTML(code,false);const receiptStart=html.indexOf('<section class="customer">');const w=window.open('','_blank');if(!w){alert('Permití ventanas emergentes para imprimir.');return}w.document.write(printShell(receiptStart>=0?html.slice(receiptStart):html,'Recibo del pasajero Viajes MDQ'));w.document.close()}
 function receipt(recordId){
  const r=records.find(x=>x.id===recordId);if(!r)return;
