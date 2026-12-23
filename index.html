@@ -707,7 +707,7 @@ function printGroupPack(code){
  frame.title='Impresión de tickets Viajes MDQ';
  frame.setAttribute('aria-hidden','true');
  frame.style.position='fixed';frame.style.left='-10000px';frame.style.top='0';frame.style.width='1px';frame.style.height='1px';frame.style.border='0';
- frame.onload=()=>{try{frame.contentWindow.addEventListener('afterprint',()=>frame.remove(),{once:true});}catch(e){};setTimeout(()=>{try{if(frame.isConnected)frame.contentWindow.print()}catch(e){alert('No se pudo abrir la impresión. Volvé a intentarlo desde el historial de bolsos.')}},1400);};
+ frame.onload=()=>{try{frame.contentWindow.addEventListener('afterprint',()=>frame.remove(),{once:true});}catch(e){}};
  document.body.appendChild(frame);frame.srcdoc=html;
  setTimeout(()=>{if(frame.isConnected)frame.remove()},120000);
 }
