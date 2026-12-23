@@ -315,11 +315,11 @@ function updatePaymentPreview(){
 function resetForm(){
  ['editId','passenger','dni','price','initialPayment','payment2Amount','payment3Amount','weight','description','phone','notes','pickupAt','pickupChangeReason'].forEach(k=>$(k).value='');
  $('pickupChangeReasonWrap')?.classList.add('hidden');
- $('unitPrice').value='4000';$('stayDays').value='1';$('packingPrice').value='0';$('qty').value='1';$('kind').value='Valija';$('payMethod').value='Efectivo';$('payment2Method').value='Transferencia';$('payment3Method').value='Débito';$('receivedBy').value=localStorage.getItem(EMPKEY)||'';
+ $('unitPrice').value='4000';$('stayDays').value='1';$('packingPrice').value='0';$('qty').value='1';$('kind').value='Valija';$('payMethod').value='Efectivo';$('payment2Method').value='Transferencia';$('payment3Method').value='Débito';$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
  $('formTitle').textContent='Registrar recepción de equipaje';$('saveBtn').textContent='✓ Registrar bultos y generar tickets';editingId=null;updatePriceTotal();
 }
 function saveRecord(){
- const passenger=$('passenger').value.trim(), receivedBy=$('receivedBy').value.trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), transferFee=initialPayments.reduce((sum,p)=>sum+p.fee,0), total=Math.round((baseTotal+transferFee)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
+ const passenger=$('passenger').value.trim(), receivedBy=(activeShift()?.employee||$('receivedBy').value).trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), transferFee=initialPayments.reduce((sum,p)=>sum+p.fee,0), total=Math.round((baseTotal+transferFee)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
  if(!passenger||!receivedBy||$('unitPrice').value===''){alert('Completá nombre del pasajero, recibido por y precio por bulto.');return}
  if(unitPrice<0||initialPayments.some(p=>p.amount<0)||initial>total+0.009){alert('Revisá los importes: los pagos ingresados no pueden superar el total del grupo ('+money(total)+').');return}
  if(initial>0&&!activeShift()){alert('Primero abrí la caja con el nombre del empleado responsable. Los pagos deben quedar asociados a un turno.');return}
@@ -470,6 +470,7 @@ async function deleteRecord(recordId){
   );
 
   persistLocal();
+  if($('receivedBy'))$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
   renderRecords();
   renderPayments();
   renderPaymentSelect();
@@ -742,7 +743,7 @@ function renderPayments(){
 function openShift(){
  if(activeShift()){alert('Ya hay una caja abierta. Cerrá ese turno antes de abrir otro.');return}
  const employee=$('shiftEmployee').value.trim(),opening=Number($('openingCash').value||0);if(!employee){alert('Ingresá el nombre de quien abre la caja.');return}if(opening<0){alert('El efectivo inicial no puede ser negativo.');return}
- const sh={id:id(),employee,openedAt:nowISO(),openingCash:opening,status:'open'};shifts.unshift(sh);localStorage.setItem(EMPKEY,employee);if($('paymentShiftFilter'))$('paymentShiftFilter').value='current';persistLocal();renderPayments();if(cloudEnabled)syncCloud();alert('Caja abierta para '+employee+'.');
+ const sh={id:id(),employee,openedAt:nowISO(),openingCash:opening,status:'open'};shifts.unshift(sh);localStorage.setItem(EMPKEY,employee);$('receivedBy').value=employee;if($('paymentShiftFilter'))$('paymentShiftFilter').value='current';persistLocal();renderPayments();if(cloudEnabled)syncCloud();alert('Caja abierta para '+employee+'.');
 }
 function addExpense(){
  const sh=activeShift(),amount=Number($('expenseAmount').value),note=$('expenseNote').value.trim();if(!sh){alert('No hay una caja abierta.');return}if(!(amount>0)||!note){alert('Ingresá un importe y el motivo del gasto/retiro.');return}
