@@ -792,6 +792,25 @@ function voidPayment(paymentId){
  shifts.filter(x=>x.status==='closed').forEach(sh=>{const t=shiftCashTotals(sh);sh.cashIn=t.cashIn;sh.cashOut=t.cashOut;sh.otherPayments=t.other;sh.expectedCash=Number(sh.openingCash||0)+t.cashIn-t.cashOut;sh.expectedAccount=t.nonCash;sh.expectedTotal=sh.expectedCash+sh.expectedAccount;sh.countedTotal=Number(sh.countedCash||0)+Number(sh.countedAccount||0);sh.difference=Math.round((sh.countedTotal-sh.expectedTotal)*100)/100});persistLocal();renderPayments();renderRecords();updateDashboard();if(cloudEnabled)syncCloud();alert('Pago anulado con constancia del motivo.');
 }
 
+function deleteClosedShift(shiftId){
+ const sh=shifts.find(x=>String(x.id)===String(shiftId)&&x.status==='closed');
+ if(!sh){alert('No se encontró ese turno cerrado.');return}
+ const shiftPayments=payments.filter(p=>String(p.shiftId)===String(sh.id));
+ const shiftExpenses=expenses.filter(e=>String(e.shiftId)===String(sh.id));
+ const label=(sh.employee||'Turno')+' · '+dateTime(sh.closedAt);
+ const warning='¿Eliminar definitivamente este turno cerrado?\\n\\n'+label+'\\n'+shiftPayments.length+' cobro(s) y '+shiftExpenses.length+' gasto(s)/retiro(s) del historial de caja.\\n\\nSe quitarán el turno y sus movimientos de caja de este dispositivo y de la nube al sincronizar.\\n\\nLos registros de equipaje y sus pagos asociados se conservan para no alterar saldos ni entregas de valijas. Esta acción no se puede deshacer.\\n\\nConfirmá que ya guardaste la copia de seguridad.';
+ if(!confirm(warning))return;
+ shifts=shifts.filter(x=>String(x.id)!==String(sh.id));
+ payments=payments.filter(p=>String(p.shiftId)!==String(sh.id));
+ expenses=expenses.filter(e=>String(e.shiftId)!==String(sh.id));
+ persistLocal();
+ renderPayments();
+ renderRecords();
+ updateDashboard();
+ if(cloudEnabled)syncCloud();
+ alert('Turno eliminado del historial de caja. Los registros de equipaje se conservaron.');
+}
+
 function printShiftReport(shiftId){
  const sh=shifts.find(x=>String(x.id)===String(shiftId));
  if(!sh||sh.status!=='closed'){alert('No se encontró el turno cerrado para imprimir.');return}
@@ -915,7 +934,7 @@ function renderShiftUI(){
       <div class="kv"><span>Entregado a</span><b>${esc(x.handedTo||'—')}</b></div>
      </div>
      ${x.closeNote?'<p class="meta">Observaciones: '+esc(x.closeNote)+'</p>':''}
-     <div class="actions no-print"><button class="primary small" onclick="printShiftReport('${esc(x.id)}')">🖨 Imprimir informe de este turno</button></div>
+     <div class="actions no-print"><button class="primary small" onclick="printShiftReport('${esc(x.id)}')">🖨 Imprimir informe de este turno</button><button class="danger small" onclick="deleteClosedShift('${esc(x.id)}')">Eliminar turno</button></div>
     </div>
    </details>`;
   }).join(''):'<div class="empty">Todavía no hay turnos cerrados.</div>';
