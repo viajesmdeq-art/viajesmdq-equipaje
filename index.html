@@ -800,6 +800,15 @@ function deleteClosedShift(shiftId){
  const label=(sh.employee||'Turno')+' · '+dateTime(sh.closedAt);
  const warning='¿Eliminar definitivamente este turno cerrado?\\n\\n'+label+'\\n'+shiftPayments.length+' cobro(s) y '+shiftExpenses.length+' gasto(s)/retiro(s) del historial de caja.\\n\\nSe quitarán el turno y sus movimientos de caja de este dispositivo y de la nube al sincronizar.\\n\\nLos registros de equipaje y sus pagos asociados se conservan para no alterar saldos ni entregas de valijas. Esta acción no se puede deshacer.\\n\\nConfirmá que ya guardaste la copia de seguridad.';
  if(!confirm(warning))return;
+ const DELETED_SHIFTS_KEY='viajesmdq_deleted_shifts_v1';
+ let deletedShifts=[];
+ try{
+  const saved=JSON.parse(localStorage.getItem(DELETED_SHIFTS_KEY)||'[]');
+  deletedShifts=Array.isArray(saved)?saved:[];
+ }catch(e){deletedShifts=[]}
+ deletedShifts=deletedShifts.filter(x=>String(x.id)!==String(sh.id));
+ deletedShifts.push({id:String(sh.id),deletedAt:nowISO(),employee:sh.employee||'',closedAt:sh.closedAt||''});
+ localStorage.setItem(DELETED_SHIFTS_KEY,JSON.stringify(deletedShifts));
  shifts=shifts.filter(x=>String(x.id)!==String(sh.id));
  payments=payments.filter(p=>String(p.shiftId)!==String(sh.id));
  expenses=expenses.filter(e=>String(e.shiftId)!==String(sh.id));
@@ -1351,7 +1360,8 @@ function applyCloudSnapshot(data){
  if(!data)return;
  records=Array.isArray(data.records)?data.records:[];
  payments=Array.isArray(data.payments)?data.payments:[];
- shifts=Array.isArray(data.shifts)?data.shifts:[];
+ const deletedShiftIds=new Set((Array.isArray(data.deletedShifts)?data.deletedShifts:[]).map(x=>String(x.id)));
+ shifts=(Array.isArray(data.shifts)?data.shifts:[]).filter(x=>!deletedShiftIds.has(String(x.id)));
  expenses=Array.isArray(data.expenses)?data.expenses:[];
  localStorage.setItem('viajesmdq_deleted_records_v1',JSON.stringify(Array.isArray(data.deletedRecords)?data.deletedRecords:[]));
  persistLocal();
@@ -1404,14 +1414,22 @@ async function syncCloud(initial=false){
    .doc('luggage');
 
   const DELETE_KEY='viajesmdq_deleted_records_v1';
+  const DELETED_SHIFTS_KEY='viajesmdq_deleted_shifts_v1';
 
   let localDeleted=[];
+  let localDeletedShifts=[];
 
   try{
    const saved=JSON.parse(localStorage.getItem(DELETE_KEY)||'[]');
    localDeleted=Array.isArray(saved)?saved:[];
   }catch(e){
    localDeleted=[];
+  }
+  try{
+   const savedShifts=JSON.parse(localStorage.getItem(DELETED_SHIFTS_KEY)||'[]');
+   localDeletedShifts=Array.isArray(savedShifts)?savedShifts:[];
+  }catch(e){
+   localDeletedShifts=[];
   }
 
   function mergeById(remoteList,localList){
@@ -1477,6 +1495,11 @@ async function syncCloud(initial=false){
     remote.deletedRecords,
     localDeleted
    );
+   const deletedShifts=mergeDeleted(
+    remote.deletedShifts,
+    localDeletedShifts
+   );
+   const deletedShiftIds=new Set(deletedShifts.map(x=>String(x.id)));
 
    const deletedIds=new Set(
     deletedRecords.map(x=>String(x.id))
@@ -1516,9 +1539,10 @@ async function syncCloud(initial=false){
    mergedData={
     records:mergedRecords,
     payments:mergedPayments,
-    shifts:mergeById(remote.shifts,shifts),
-    expenses:mergeById(remote.expenses,expenses),
-    deletedRecords
+    shifts:mergeById(remote.shifts,shifts).filter(shift=>!deletedShiftIds.has(String(shift.id))),
+    expenses:mergeById(remote.expenses,expenses).filter(expense=>!deletedShiftIds.has(String(expense.shiftId))),
+    deletedRecords,
+    deletedShifts
    };
 
    transaction.set(ref,{
@@ -1536,6 +1560,10 @@ async function syncCloud(initial=false){
   localStorage.setItem(
    DELETE_KEY,
    JSON.stringify(mergedData.deletedRecords)
+  );
+  localStorage.setItem(
+   DELETED_SHIFTS_KEY,
+   JSON.stringify(mergedData.deletedShifts)
   );
 
   persistLocal();
