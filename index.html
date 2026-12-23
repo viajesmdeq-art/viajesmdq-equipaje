@@ -1041,19 +1041,36 @@ async function restoreCloudSession(){
 const PICKUP_ALARM_KEY='viajesmdq_pickup_alarm_state_v1';
 function pickupAlarmState(){try{return JSON.parse(localStorage.getItem(PICKUP_ALARM_KEY)||'{}')}catch(e){return {}}}
 function savePickupAlarmState(state){localStorage.setItem(PICKUP_ALARM_KEY,JSON.stringify(state))}
-function pickupAlarmNotify(title,body,key){
- if('Notification' in window && Notification.permission==='granted'){
-  const notice=new Notification(title,{body,tag:key,renotify:false});
-  notice.onclick=()=>{window.focus();showTab('inventory');notice.close()};
+let pickupServiceWorkerRegistration = null;
+async function getPickupServiceWorker(){
+ if(!('serviceWorker' in navigator)) throw new Error('Este navegador no admite alarmas mediante Service Worker.');
+ if(!pickupServiceWorkerRegistration){
+  pickupServiceWorkerRegistration = await navigator.serviceWorker.register(new URL('sw.js', document.baseURI));
  }
- const status=$('pickupAlarmStatus');if(status)status.textContent=title+' · '+body;
+ return await navigator.serviceWorker.ready;
+}
+async function pickupAlarmNotify(title,body,key){
+ const status=$('pickupAlarmStatus');
+ try{
+  if(!('Notification' in window) || Notification.permission!=='granted') return;
+  const registration=await getPickupServiceWorker();
+  await registration.showNotification(title,{body,tag:key,renotify:false,icon:new URL('icon-192.png',document.baseURI).href}).catch(async()=>{
+   await registration.showNotification(title,{body,tag:key,renotify:false});
+  });
+  if(status)status.textContent=title+' · '+body;
+ }catch(e){
+  if(status)status.textContent='No se pudo mostrar la alarma: '+e.message;
+ }
 }
 async function enablePickupAlarms(){
  if(!('Notification' in window)){$('pickupAlarmStatus').textContent='Este navegador no admite notificaciones. Probá con Chrome actualizado.';return}
  try{
   const permission=await Notification.requestPermission();
-  if(permission==='granted'){$('pickupAlarmStatus').textContent='Alarmas activadas en este dispositivo. Se revisan mientras la aplicación permanezca abierta o en segundo plano.';checkPickupAlarms()}
-  else $('pickupAlarmStatus').textContent='No se concedió permiso. Activá las notificaciones del sitio en Chrome.';
+  if(permission==='granted'){
+   await getPickupServiceWorker();
+   $('pickupAlarmStatus').textContent='Alarmas activadas en este dispositivo. Se revisan mientras la aplicación permanezca abierta o en segundo plano.';
+   checkPickupAlarms();
+  }else $('pickupAlarmStatus').textContent='No se concedió permiso. Activá las notificaciones del sitio en Chrome.';
  }catch(e){$('pickupAlarmStatus').textContent='No se pudo activar la alarma: '+e.message}
  renderPickupAlarmList();
 }
