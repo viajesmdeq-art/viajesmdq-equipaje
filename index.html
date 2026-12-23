@@ -483,7 +483,7 @@ function printLabel(recordId){
  <meta charset="utf-8">
  <title>Etiqueta ${esc(r.id)}</title>
  <style>
- @page{size:80mm 70mm;margin:3mm}
+ @page{size:80mm 70mm;margin:3mm 1mm 3mm 5mm}
  body{font:12px Arial,sans-serif;color:#111;margin:0;padding:3mm}
  .brand{font-size:15px;font-weight:bold;color:#0B2559;border-bottom:2px solid #00B2FE;padding-bottom:4px}
  .code{font-size:20px;font-weight:900;letter-spacing:1px;margin:7px 0}
@@ -612,7 +612,7 @@ function printShell(content,title){
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <style>
-@page{size:80mm auto;margin:3mm}
+@page{size:80mm auto;margin:3mm 1mm 3mm 5mm}
 *{box-sizing:border-box}
 body{font:12px Arial,sans-serif;color:#111;margin:0}
 .label{min-height:64mm;page-break-after:always;overflow:hidden;padding:2mm 0}
