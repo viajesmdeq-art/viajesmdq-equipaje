@@ -1524,6 +1524,9 @@ function findMDQTicket(qrText, stage = 'passenger') {
 
     output.appendChild(document.createElement('br'));
     output.appendChild(button);
+    output.appendChild(document.createElement('br'));
+    output.appendChild(document.createTextNode('Abriendo cámara para escanear la etiqueta de la valija...'));
+    setTimeout(() => startMDQScanner('bag'), 500);
     return;
   }
 
@@ -1548,6 +1551,9 @@ function findMDQTicket(qrText, stage = 'passenger') {
 
     output.appendChild(document.createElement('br'));
     output.appendChild(retry);
+    output.appendChild(document.createElement('br'));
+    output.appendChild(document.createTextNode('Volviendo a abrir la cámara para leer la etiqueta correcta...'));
+    setTimeout(() => startMDQScanner('bag'), 700);
     return;
   }
 
