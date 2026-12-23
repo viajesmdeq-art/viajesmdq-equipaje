@@ -230,7 +230,7 @@ const DBKEY='viajesmdq_luggage_v2_records', PAYKEY='viajesmdq_luggage_v2_payment
   projectId: 'viajesmdq-equipaje',
   appId: '1:858063271826:web:18b71ea455224050a2334b'
 };
-let records=[], payments=[], shifts=[], expenses=[], firebaseApp=null, cloudAuth=null, cloudDb=null, cloudUser=null, cloudEnabled=false, editingId=null;
+let records=[], payments=[], shifts=[], expenses=[], firebaseApp=null, cloudAuth=null, cloudDb=null, cloudUser=null, cloudEnabled=false, editingId=null, cloudRealtimeUnsubscribe=null, cloudSyncDepth=0, cloudQueuedSnapshot=null;
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(Number(n)||0);
 const nowISO=()=>new Date().toISOString();
@@ -893,9 +893,11 @@ async function restoreCloudSession(){
     cloudUser=user;
     cloudEnabled=true;
     await syncCloud(true);
-    cloudMessage('Sesión recuperada y datos de la nube cargados.');
+    startCloudRealtimeListener();
+    cloudMessage('Sesión recuperada. Sincronización en tiempo real activa.');
     updateDashboard();
    }else{
+    stopCloudRealtimeListener();
     cloudUser=null;
     cloudEnabled=false;
     updateDashboard();
@@ -1165,11 +1167,61 @@ async function connectCloud(){
  
 
 
- async function syncCloud(initial=false){
+ function stopCloudRealtimeListener(){
+ if(cloudRealtimeUnsubscribe){
+  cloudRealtimeUnsubscribe();
+  cloudRealtimeUnsubscribe=null;
+ }
+}
+function applyCloudSnapshot(data){
+ if(!data)return;
+ records=Array.isArray(data.records)?data.records:[];
+ payments=Array.isArray(data.payments)?data.payments:[];
+ shifts=Array.isArray(data.shifts)?data.shifts:[];
+ expenses=Array.isArray(data.expenses)?data.expenses:[];
+ localStorage.setItem('viajesmdq_deleted_records_v1',JSON.stringify(Array.isArray(data.deletedRecords)?data.deletedRecords:[]));
+ persistLocal();
+ if($('receivedBy'))$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
+ renderRecords();
+ renderPayments();
+ updateDashboard();
+ renderPaymentSelect();
+}
+function startCloudRealtimeListener(){
+ if(!cloudEnabled||!cloudDb||!cloudUser)return;
+ stopCloudRealtimeListener();
+ const ref=cloudDb.collection('users')
+  .doc(cloudUser.uid)
+  .collection('appdata')
+  .doc('luggage');
+ cloudRealtimeUnsubscribe=ref.onSnapshot(snapshot=>{
+  if(!snapshot.exists||snapshot.metadata?.fromCache)return;
+  const data=snapshot.data()||{};
+  if(cloudSyncDepth>0){
+   cloudQueuedSnapshot=data;
+   return;
+  }
+  applyCloudSnapshot(data);
+  cloudMessage('Datos actualizados automáticamente desde el otro dispositivo.');
+ },error=>{
+  console.error('Error de sincronización en tiempo real:',error);
+  cloudMessage('La sincronización en tiempo real se interrumpió: '+error.message);
+ });
+}
+function flushCloudRealtimeQueue(){
+ if(cloudSyncDepth===0&&cloudQueuedSnapshot){
+  const latest=cloudQueuedSnapshot;
+  cloudQueuedSnapshot=null;
+  applyCloudSnapshot(latest);
+ }
+}
+
+async function syncCloud(initial=false){
  if(!cloudEnabled||!cloudDb||!cloudUser){
   if(!initial) alert('Primero configurá y conectá Firebase.');
   return;
  }
+ cloudSyncDepth++;
 
  try{
   const ref=cloudDb.collection('users')
@@ -1327,6 +1379,9 @@ async function connectCloud(){
   console.error('Error de sincronización:',e);
   alert('No se pudo sincronizar con Firebase: '+e.message);
   cloudMessage('Error de sincronización: '+e.message);
+ }finally{
+  cloudSyncDepth=Math.max(0,cloudSyncDepth-1);
+  flushCloudRealtimeQueue();
  }
                   }
      
@@ -1336,6 +1391,7 @@ async function connectCloud(){
 
 async function disconnectCloud(){
  try{
+  stopCloudRealtimeListener();
   if(cloudAuth){
    await cloudAuth.signOut();
   }
