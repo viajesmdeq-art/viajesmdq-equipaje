@@ -792,7 +792,7 @@ function voidPayment(paymentId){
  shifts.filter(x=>x.status==='closed').forEach(sh=>{const t=shiftCashTotals(sh);sh.cashIn=t.cashIn;sh.cashOut=t.cashOut;sh.otherPayments=t.other;sh.expectedCash=Number(sh.openingCash||0)+t.cashIn-t.cashOut;sh.expectedAccount=t.nonCash;sh.expectedTotal=sh.expectedCash+sh.expectedAccount;sh.countedTotal=Number(sh.countedCash||0)+Number(sh.countedAccount||0);sh.difference=Math.round((sh.countedTotal-sh.expectedTotal)*100)/100});persistLocal();renderPayments();renderRecords();updateDashboard();if(cloudEnabled)syncCloud();alert('Pago anulado con constancia del motivo.');
 }
 
-function deleteClosedShift(shiftId){
+async function deleteClosedShift(shiftId){
  const sh=shifts.find(x=>String(x.id)===String(shiftId)&&x.status==='closed');
  if(!sh){alert('No se encontró ese turno cerrado.');return}
  const shiftPayments=payments.filter(p=>String(p.shiftId)===String(sh.id));
@@ -816,8 +816,11 @@ function deleteClosedShift(shiftId){
  renderPayments();
  renderRecords();
  updateDashboard();
- if(cloudEnabled)syncCloud();
- alert('Turno eliminado del historial de caja. Los registros de equipaje se conservaron.');
+ let synced=true;
+ if(cloudEnabled)synced=await syncCloud();
+ alert(synced
+  ?'Turno eliminado del historial y confirmado en la nube. Los registros de equipaje se conservaron.'
+  :'El turno se quitó de este dispositivo, pero la nube no confirmó la eliminación. No borres otros turnos hasta recuperar la conexión y sincronizar.');
 }
 
 function printShiftReport(shiftId){
@@ -1359,10 +1362,22 @@ async function connectCloud(){
 function applyCloudSnapshot(data){
  if(!data)return;
  records=Array.isArray(data.records)?data.records:[];
- payments=Array.isArray(data.payments)?data.payments:[];
- const deletedShiftIds=new Set((Array.isArray(data.deletedShifts)?data.deletedShifts:[]).map(x=>String(x.id)));
- shifts=(Array.isArray(data.shifts)?data.shifts:[]).filter(x=>!deletedShiftIds.has(String(x.id)));
- expenses=Array.isArray(data.expenses)?data.expenses:[];
+ const DELETED_SHIFTS_KEY='viajesmdq_deleted_shifts_v1';
+ let localDeletedShifts=[];
+ try{
+  const saved=JSON.parse(localStorage.getItem(DELETED_SHIFTS_KEY)||'[]');
+  localDeletedShifts=Array.isArray(saved)?saved:[];
+ }catch(e){localDeletedShifts=[]}
+ const deletedShiftMap=new Map();
+ [...(Array.isArray(data.deletedShifts)?data.deletedShifts:[]),...localDeletedShifts].forEach(item=>{
+  if(item&&item.id)deletedShiftMap.set(String(item.id),{...item,id:String(item.id)});
+ });
+ const deletedShifts=Array.from(deletedShiftMap.values());
+ const deletedShiftIds=new Set(deletedShifts.map(item=>String(item.id)));
+ localStorage.setItem(DELETED_SHIFTS_KEY,JSON.stringify(deletedShifts));
+ payments=(Array.isArray(data.payments)?data.payments:[]).filter(item=>!deletedShiftIds.has(String(item.shiftId)));
+ shifts=(Array.isArray(data.shifts)?data.shifts:[]).filter(item=>!deletedShiftIds.has(String(item.id)));
+ expenses=(Array.isArray(data.expenses)?data.expenses:[]).filter(item=>!deletedShiftIds.has(String(item.shiftId)));
  localStorage.setItem('viajesmdq_deleted_records_v1',JSON.stringify(Array.isArray(data.deletedRecords)?data.deletedRecords:[]));
  persistLocal();
  if($('receivedBy'))$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
@@ -1576,11 +1591,13 @@ async function syncCloud(initial=false){
   cloudMessage(
    'Sincronización completada. Se respetaron los registros eliminados.'
   );
+  return true;
 
  }catch(e){
   console.error('Error de sincronización:',e);
   alert('No se pudo sincronizar con Firebase: '+e.message);
   cloudMessage('Error de sincronización: '+e.message);
+  return false;
  }finally{
   cloudSyncDepth=Math.max(0,cloudSyncDepth-1);
   flushCloudRealtimeQueue();
