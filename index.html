@@ -1342,340 +1342,162 @@ async function disconnectCloud(){
 
 let mdqScanner = null;
 let mdqFirstScan = null;
+let mdqScanStage = 'passenger';
+let mdqScanBusy = false;
 
 async function startMDQScanner(stage = 'passenger') {
   const output = document.getElementById('mdqScanResult');
   const reader = document.getElementById('mdqQRReader');
-
-  if (!reader || !output) {
-    alert('No se encontró el visor de cámara.');
-    return;
-  }
-
+  if (!reader || !output) { alert('No se encontró el visor de cámara.'); return; }
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    output.textContent =
-      'La cámara necesita HTTPS y un navegador compatible. Abrí la aplicación en Chrome.';
+    output.textContent = 'La cámara necesita HTTPS y un navegador compatible. Abrí la aplicación en Chrome.';
     return;
   }
-
   try {
     await stopMDQScanner();
-
+    mdqScanStage = stage;
+    mdqScanBusy = false;
     if (typeof window.Html5Qrcode === 'undefined') {
       output.textContent = 'Cargando lector QR...';
-
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src =
-          'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
         script.onload = resolve;
-        script.onerror = () =>
-          reject(new Error('No se pudo cargar el lector QR.'));
+        script.onerror = () => reject(new Error('No se pudo cargar el lector QR.'));
         document.head.appendChild(script);
       });
     }
-
     const cameras = await window.Html5Qrcode.getCameras();
-
-    if (!cameras.length) {
-      throw new Error('No se detectó ninguna cámara.');
-    }
-
-    const camera =
-      cameras.find(c => /back|rear|environment|trasera/i.test(c.label)) ||
-      cameras[cameras.length - 1];
-
+    if (!cameras.length) throw new Error('No se detectó ninguna cámara.');
+    const camera = cameras.find(c => /back|rear|environment|trasera/i.test(c.label)) || cameras[cameras.length - 1];
     mdqScanner = new window.Html5Qrcode('mdqQRReader');
-
     output.textContent = 'Cámara iniciando... Apuntá al código QR.';
-
-    await mdqScanner.start(
-      camera.id,
-      {
-        fps: 10,
-        qrbox: { width: 250, height: 250 }
-      },
-      async decodedText => {
-        await stopMDQScanner();
-        findMDQTicket(decodedText, stage);
-      },
-      () => {}
-    );
-
-    output.textContent = 'Cámara activa. Apuntá al código QR.';
+    await mdqScanner.start(camera.id, { fps: 10, qrbox: { width: 250, height: 250 } },
+      decodedText => {
+        if (mdqScanBusy || !mdqScanner) return;
+        mdqScanBusy = true;
+        try { mdqScanner.pause(true); } catch (e) {}
+        findMDQTicket(decodedText, mdqScanStage);
+      }, () => {});
+    output.textContent = stage === 'passenger'
+      ? 'Cámara activa. Escaneá el comprobante del pasajero.'
+      : 'Cámara activa. Escaneá la etiqueta de la valija.';
   } catch (e) {
     console.error('Error al abrir cámara:', e);
     output.textContent = 'No se pudo abrir la cámara: ' + e.message;
     await stopMDQScanner();
   }
- }
- 
-let mdqDniReaderEngine = null;
-let mdqDniControls = null;
-
-async function stopMDQDniScanner() {
-  if (mdqDniControls) {
-    mdqDniControls.stop();
-    mdqDniControls = null;
-  }
-
-  if (mdqDniReaderEngine) {
-    mdqDniReaderEngine.reset();
-    mdqDniReaderEngine = null;
-  }
-
-  const reader = document.getElementById('mdqDniReader');
-  if (reader) reader.innerHTML = '';
 }
 
-async function startMDQDniScanner() {
-  const output = document.getElementById('mdqDniResult');
-  const container = document.getElementById('mdqDniReader');
-
-  try {
-    await stopMDQScanner();
-    await stopMDQDniScanner();
-
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      throw new Error('La cámara necesita HTTPS y un navegador compatible.');
+function resumeMDQScanner(message, delay = 1000) {
+  const output = document.getElementById('mdqScanResult');
+  if (message && output) output.textContent += '\n\n' + message;
+  window.setTimeout(() => {
+    if (!mdqScanner) { mdqScanBusy = false; return; }
+    try {
+      mdqScanner.resume();
+      mdqScanBusy = false;
+      if (output) output.textContent += '\nCámara activa: ' +
+        (mdqScanStage === 'passenger' ? 'comprobante del pasajero.' : 'etiqueta de la valija.');
+    } catch (e) {
+      mdqScanBusy = false;
+      if (output) output.textContent += '\nNo se pudo reanudar la cámara. Tocá «Abrir cámara» para continuar.';
     }
-
-    if (!window.ZXing) {
-      output.textContent = 'Cargando lector de documentos...';
-
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
-        script.onload = resolve;
-        script.onerror = () => reject(
-          new Error('No se pudo cargar el lector PDF417.')
-        );
-        document.head.appendChild(script);
-      });
-    }
-
-    if (!window.ZXing.BrowserPDF417Reader) {
-      throw new Error('El lector PDF417 no está disponible.');
-    }
-
-    const video = document.createElement('video');
-    video.id = 'mdqDniVideo';
-    video.style.width = '100%';
-    video.setAttribute('playsinline', 'true');
-    container.appendChild(video);
-
-    mdqDniReaderEngine = new window.ZXing.BrowserPDF417Reader();
-
-    output.textContent = 'Cámara activa. Apuntá al código PDF417 del DNI.';
-
-    await mdqDniReaderEngine.decodeFromVideoDevice(
-      undefined,
-      video,
-      (result, error, controls) => {
-        if (controls) mdqDniControls = controls;
-
-        if (result) {
-          const contenido = result.getText();
-          stopMDQDniScanner();
-          buscarEquipajePorDNI(contenido);
-        }
-      }
-    );
-
-  } catch (e) {
-    console.error('Error lector DNI:', e);
-    output.textContent = 'No se pudo abrir el lector: ' + e.message;
-    await stopMDQDniScanner();
-  }
+  }, delay);
 }
 
-function buscarEquipajePorDNI(contenido) {
-  const output = document.getElementById('mdqDniResult');
-
-  const candidatos = [...new Set(
-    String(contenido).match(/\d{7,8}/g) || []
-  )];
-
-  const coincidencias = records.filter(r =>
-    candidatos.includes(String(r.dni || '').replace(/\D/g, ''))
-  );
-
-  if (!coincidencias.length) {
-    output.textContent =
-      'No se encontraron equipajes asociados a los números detectados. Revisá el documento y los datos registrados.';
-    return;
-  }
-
-  const grupos = {};
-
-  coincidencias.forEach(r => {
-    const key = r.groupCode || r.ticketCode || r.id;
-    if (!grupos[key]) grupos[key] = [];
-    grupos[key].push(r);
-  });
-
-  output.textContent = '';
-
-  const heading = document.createElement('strong');
-  heading.textContent = 'Equipajes encontrados:';
-  output.appendChild(heading);
-
-  Object.entries(grupos).forEach(([grupo, items]) => {
-    const section = document.createElement('div');
-    section.style.marginTop = '12px';
-
-    const title = document.createElement('p');
-    title.textContent =
-      items[0].passenger + ' · Grupo: ' + grupo;
-    section.appendChild(title);
-
-    items.forEach(r => {
-      const line = document.createElement('p');
-      line.textContent =
-        'Ticket ' + r.ticket + ' · ' +
-        r.kind + ' · ' +
-        (r.status === 'stored' ? 'EN DEPÓSITO' : 'ENTREGADO');
-      section.appendChild(line);
-    });
-
-    output.appendChild(section);
-  });
- }
-                        
 async function stopMDQScanner() {
-  if (!mdqScanner) return;
   const scanner = mdqScanner;
   mdqScanner = null;
-  try {
-    if (scanner.isScanning) await scanner.stop();
-  } catch (e) {}
-  try {
-    await scanner.clear();
-  } catch (e) {}
+  mdqScanBusy = false;
+  if (!scanner) return;
+  try { if (scanner.isScanning) await scanner.stop(); } catch (e) {}
+  try { await scanner.clear(); } catch (e) {}
 }
-
 
 function findMDQTicket(qrText, stage = 'passenger') {
   const output = document.getElementById('mdqScanResult');
   const parts = String(qrText).trim().split('|');
-
   if (parts.length !== 3 || parts[0] !== 'MDQEQ1') {
-    output.textContent = 'QR no válido de Viajes MDQ.';
+    output.textContent = 'QR no válido de Viajes MDQ. Probá nuevamente.';
+    resumeMDQScanner('', 900);
     return;
   }
-
-  const ticket = parts[1];
-  const groupCode = parts[2];
-
+  const ticket = parts[1], groupCode = parts[2];
   const record = records.find(r =>
     String(r.ticket || r.id) === ticket &&
     String(r.groupCode || r.ticketCode || r.id) === groupCode
   );
-
   if (!record) {
-    output.textContent = 'Bulto no encontrado. Revisá la sincronización.';
+    output.textContent = 'Bulto no encontrado. Revisá la sincronización. Podés probar nuevamente.';
+    resumeMDQScanner('', 1000);
     return;
   }
-
   if (stage === 'passenger') {
     if (record.status !== 'stored') {
-      output.textContent = 'Este bulto ya figura como entregado.';
+      output.textContent = 'Este bulto ya figura como entregado. Escaneá otro comprobante.';
+      resumeMDQScanner('', 1000);
       return;
     }
-
-    mdqFirstScan = {
-      ticket,
-      groupCode,
-      recordId: record.id
-    };
-
+    mdqFirstScan = { ticket, groupCode, recordId: record.id };
+    mdqScanStage = 'bag';
     output.textContent =
       '✓ COMPROBANTE DEL PASAJERO LEÍDO\n' +
-      'Ticket: ' + ticket + '\n' +
-      'Grupo: ' + groupCode + '\n' +
-      'Pasajero: ' + (record.passenger || '') + '\n\n' +
-      'Ahora escaneá la etiqueta de la valija.';
-
-    const button = document.createElement('button');
-    button.className = 'primary';
-    button.textContent = '📷 Escanear etiqueta de la valija';
-    button.style.marginTop = '12px';
-    button.onclick = () => startMDQScanner('bag');
-
-    output.appendChild(document.createElement('br'));
-    output.appendChild(button);
+      'Ticket: ' + ticket + '\nGrupo: ' + groupCode +
+      '\nPasajero: ' + (record.passenger || '') +
+      '\n\nAhora apuntá al QR de la etiqueta de la valija. La cámara seguirá activa automáticamente.';
+    resumeMDQScanner('', 1200);
     return;
   }
-
   if (!mdqFirstScan) {
     output.textContent = 'Primero escaneá el comprobante del pasajero.';
+    mdqScanStage = 'passenger';
+    resumeMDQScanner('', 1000);
     return;
   }
-
-  if (
-    ticket !== mdqFirstScan.ticket ||
-    groupCode !== mdqFirstScan.groupCode
-  ) {
+  if (ticket !== mdqFirstScan.ticket || groupCode !== mdqFirstScan.groupCode) {
     output.textContent =
-      '⛔ ENTREGA BLOQUEADA\n' +
-      'El QR de la valija no coincide con el comprobante.\n' +
-      'El primer escaneo sigue guardado.';
-
-    const retry = document.createElement('button');
-    retry.className = 'primary';
-    retry.textContent = 'Volver a escanear la valija';
-    retry.onclick = () => startMDQScanner('bag');
-
-    output.appendChild(document.createElement('br'));
-    output.appendChild(retry);
+      '⛔ ENTREGA BLOQUEADA\nEl QR de la valija no coincide con el comprobante.\n' +
+      'El primer escaneo sigue guardado. Volvé a apuntar al ticket correcto; la cámara seguirá activa.';
+    resumeMDQScanner('', 1200);
     return;
   }
-
-  const currentRecord = records.find(r =>
-    String(r.id) === String(mdqFirstScan.recordId)
-  );
-
+  const currentRecord = records.find(r => String(r.id) === String(mdqFirstScan.recordId));
   if (!currentRecord || currentRecord.status !== 'stored') {
     output.textContent = '⛔ Entrega bloqueada. El bulto ya no está en depósito.';
     mdqFirstScan = null;
+    mdqScanStage = 'passenger';
+    stopMDQScanner();
     return;
   }
-
+  stopMDQScanner();
   output.textContent =
-    '✓ LOS DOS QR COINCIDEN\n' +
-    'Ticket: ' + ticket + '\n' +
-    'Grupo: ' + groupCode + '\n' +
-    'Pasajero: ' + (currentRecord.passenger || '') + '\n' +
-    'Bulto: ' + (currentRecord.kind || '') + '\n' +
-    'Estado: EN DEPÓSITO\n\n' +
-    'Identificación verificada.';
-
+    '✓ LOS DOS QR COINCIDEN\nTicket: ' + ticket + '\nGrupo: ' + groupCode +
+    '\nPasajero: ' + (currentRecord.passenger || '') +
+    '\nBulto: ' + (currentRecord.kind || '') +
+    '\nEstado: EN DEPÓSITO\n\nIdentificación verificada.';
   const button = document.createElement('button');
   button.className = 'primary';
   button.textContent = '✓ CONFIRMAR ENTREGA';
   button.style.marginTop = '12px';
-
   button.onclick = function() {
-    const latest = records.find(r =>
-      String(r.id) === String(mdqFirstScan?.recordId)
-    );
-
+    const latest = records.find(r => String(r.id) === String(mdqFirstScan?.recordId));
     if (!latest || latest.status !== 'stored') {
       output.textContent = 'Entrega bloqueada: el bulto ya no está en depósito.';
       mdqFirstScan = null;
       return;
     }
-
     if (!confirm('¿Confirmás la entrega de este bulto?')) return;
-
     button.disabled = true;
+    const recordId = latest.id;
     mdqFirstScan = null;
-    deliverRecord(latest.id);
+    mdqScanStage = 'passenger';
+    deliverRecord(recordId);
   };
-
   output.appendChild(document.createElement('br'));
   output.appendChild(button);
 }
+
  
  
 loadLocal();
