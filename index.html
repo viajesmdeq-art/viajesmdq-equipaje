@@ -11,6 +11,9 @@
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 14px;font-weight:750}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #83d8ff;outline-offset:2px}
 .top{background:linear-gradient(135deg,var(--navy),#123b7c);color:#fff;padding:20px 16px 18px;border-radius:0 0 22px 22px;box-shadow:var(--shadow)}
 .topinner,.wrap{max-width:1080px;margin:auto}.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:var(--blue);color:var(--navy);font-size:25px}.brand h1{font-size:20px;margin:0;line-height:1.15}.brand p{margin:4px 0 0;color:#c9e8ff;font-size:12px}.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}.cloudstate{font-size:12px;background:#ffffff18;border:1px solid #ffffff38;border-radius:999px;padding:6px 10px}.wrap{padding:16px 12px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.stat{background:var(--card);padding:14px;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.stat span{display:block;color:var(--muted);font-size:12px;font-weight:700}.stat strong{display:block;font-size:24px;color:var(--navy);margin-top:3px;overflow-wrap:anywhere}.stat .money{font-size:19px}.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 12px;margin-bottom:4px}.tab{white-space:nowrap;background:#e4edf8;color:var(--navy);padding:10px 13px}.tab.active{background:var(--navy);color:#fff}.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}.panel h2{font-size:17px;color:var(--navy);margin:0 0 13px}.sub{font-size:12px;color:var(--muted);margin:-7px 0 14px}.grid{display:grid;grid-template-columns:1fr;gap:10px}.field label{display:block;font-size:12px;font-weight:750;color:#43516b;margin:0 0 5px}.field input,.field select,.field textarea,.search{width:100%;border:1px solid #cbd7e6;border-radius:11px;background:#fff;color:var(--ink);padding:12px;min-height:45px}.field textarea{min-height:75px;resize:vertical}.field input:read-only{background:#f3f6fa;color:#526078}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.primary{background:var(--navy);color:white}.sky{background:var(--blue);color:var(--navy)}.secondary{background:#e9eff7;color:var(--navy)}.danger{background:#ffebeb;color:var(--red)}.success{background:#e4f7ed;color:#087343}.small{font-size:12px;padding:8px 10px;border-radius:9px}.notice{border-radius:12px;padding:11px 12px;background:#fff7e6;color:#805100;font-size:12px;margin-bottom:12px}.oknotice{background:#e7f7ef;color:#12653f}.listhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.listhead h2{margin:0}.searchrow{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px}.record{border:1px solid var(--line);border-radius:14px;padding:13px;margin-top:9px;background:#fff}.record.delivered{border-left:5px solid #1ca66b}.record.stored{border-left:5px solid #00a5e8}.record.overdue{border-left:5px solid #d18b14}.recordtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.record h3{margin:0;color:var(--navy);font-size:15px;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.pill{font-size:11px;font-weight:800;padding:5px 8px;border-radius:999px;white-space:nowrap}.pill.stored{background:#e4f6ff;color:#006a99}.pill.delivered{background:#e2f7eb;color:#087343}.pill.pending{background:#fff2d6;color:#8b5a00}.recordgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.kv{background:#f5f8fc;border-radius:9px;padding:8px}.kv span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:800}.kv b{display:block;font-size:13px;overflow-wrap:anywhere}.empty{text-align:center;color:var(--muted);padding:24px 8px}.hidden{display:none!important}.divider{height:1px;background:var(--line);margin:13px 0}.foot{color:var(--muted);font-size:11px;text-align:center;padding:15px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--navy);background:#f4f7fb}.modalback{position:fixed;inset:0;background:#061633a8;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:12px}.modal{background:white;border-radius:20px 20px 14px 14px;width:100%;max-width:620px;max-height:90vh;overflow:auto;padding:18px}.modal h2{margin-top:0;color:var(--navy)}.close{float:right;background:#e9eff7;color:var(--navy)}.tag{font-size:11px;color:#45617e;background:#eef5fc;border-radius:7px;padding:4px 7px;display:inline-block}
+#pickupChangeReasonWrap{grid-column:1/-1}
+.alarm-panel{border-left:5px solid #00a5e8}
+.alarm-item{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
 @media(min-width:650px){.wrap{padding:22px 18px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.searchrow{grid-template-columns:2fr 1fr 1fr}.modalback{align-items:center}.recordgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{.top,.tabs,.actions,.no-print,.foot{display:none!important}body{background:#fff;padding:0}.wrap{max-width:none;padding:0}.panel,.record{box-shadow:none;break-inside:avoid}.record{border:1px solid #aaa}.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -52,6 +55,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="field"><label for="stayDays">Días de estadía a cobrar *</label><input id="stayDays" type="number" min="1" max="365" step="1" inputmode="numeric" value="1" oninput="syncPickupFromStayDays();updatePriceTotal()"><small class="meta">Un día: 1 × tarifa. Tres días: 3 × tarifa. Podés ajustarlo.</small></div>
     <div class="field"><label for="packingPrice">Precio total de embalaje del grupo ($ ARS)</label><input id="packingPrice" type="number" min="0" step="0.01" inputmode="decimal" value="0" oninput="updatePriceTotal()"><small class="meta">Si no lleva embalaje, dejá $ 0.</small></div>
     <div class="field"><label for="pickupAt">Fecha y hora prevista de retiro</label><input id="pickupAt" type="datetime-local" onchange="syncStayDaysFromPickup()"><small class="meta">La fecha y hora de ingreso se registran automáticamente al guardar.</small></div>
+    <div class="field hidden" id="pickupChangeReasonWrap"><label for="pickupChangeReason">Motivo de reprogramación *</label><input id="pickupChangeReason" placeholder="Ej. Cambio de pasaje"></div>
     <div class="field"><label for="price">Total del servicio ($ ARS)</label><input id="price" type="number" min="0" step="0.01" placeholder="Se calcula automáticamente" readonly></div>
     <div class="field"><label for="initialPayment">Importe del pago 1 ($ ARS)</label><input id="initialPayment" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
     <div class="field"><label for="payMethod">Medio de pago 1</label><select id="payMethod" onchange="updatePaymentPreview()"><option>Efectivo</option><option>Transferencia</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
@@ -72,7 +76,15 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
   </div>
  </section>
 
- <section id="tab-inventory" class="hidden"> 
+ <section id="tab-inventory" class="hidden">
+  <div class="panel alarm-panel" style="margin:12px 0">
+   <h3>⏰ Alarmas de retiro de equipaje</h3>
+   <p class="sub">Avisos 15 minutos antes, al llegar la hora y luego cada 30 minutos mientras siga pendiente.</p>
+   <div class="actions"><button class="primary" id="enablePickupAlarms" onclick="enablePickupAlarms()">🔔 Activar alarmas en este dispositivo</button></div>
+   <div id="pickupAlarmStatus" class="notice" aria-live="polite">Las alarmas todavía no están activadas en este dispositivo.</div>
+   <div id="pickupAlarmList"></div>
+  </div>
+ 
   
 <div class="panel" style="margin:12px 0">
   <h3>📷 Escanear ticket QR</h3>
@@ -301,7 +313,8 @@ function updatePaymentPreview(){
  el.textContent='Estado de pago: '+state+' · Servicio '+money(baseTotal)+(fee>0?' · Recargo transferencia 3,5% '+money(fee):'')+' · Total a cobrar '+money(total)+' · Cobrado '+money(received)+(remaining>0?' · Falta cobrar '+money(remaining):' · Sin saldo pendiente');
 }
 function resetForm(){
- ['editId','passenger','dni','price','initialPayment','payment2Amount','payment3Amount','weight','description','phone','notes','pickupAt'].forEach(k=>$(k).value='');
+ ['editId','passenger','dni','price','initialPayment','payment2Amount','payment3Amount','weight','description','phone','notes','pickupAt','pickupChangeReason'].forEach(k=>$(k).value='');
+ $('pickupChangeReasonWrap')?.classList.add('hidden');
  $('unitPrice').value='4000';$('stayDays').value='1';$('packingPrice').value='0';$('qty').value='1';$('kind').value='Valija';$('payMethod').value='Efectivo';$('payment2Method').value='Transferencia';$('payment3Method').value='Débito';$('receivedBy').value=localStorage.getItem(EMPKEY)||'';
  $('formTitle').textContent='Registrar recepción de equipaje';$('saveBtn').textContent='✓ Registrar bultos y generar tickets';editingId=null;updatePriceTotal();
 }
@@ -313,6 +326,14 @@ function saveRecord(){
  const editId=$('editId').value;
  if(editId){
   const r=records.find(x=>x.id===editId);if(!r)return;
+  const oldPickupAt=r.pickupAt||null;
+  const newPickupAt=pickupAt;
+  if(oldPickupAt!==newPickupAt){
+   const reason=$('pickupChangeReason').value.trim();
+   if(!reason){alert('Indicá el motivo del cambio de fecha u horario de retiro.');return}
+   r.pickupChanges=Array.isArray(r.pickupChanges)?r.pickupChanges:[];
+   r.pickupChanges.push({from:oldPickupAt,to:newPickupAt,reason,at:nowISO(),by:receivedBy});
+  }
   Object.assign(r,{kind:$('kind').value,passenger,dni:$('dni').value.trim(),receivedBy,price:unitPrice*stayDays+packingPrice,unitPrice,stayDays,packingPrice,pickupAt,weight:$('weight').value,description:$('description').value.trim(),phone:$('phone').value.trim(),notes:$('notes').value.trim(),updatedAt:nowISO()});
   localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();if(cloudEnabled)syncCloud();alert('Registro actualizado.');showTab('inventory');return;
  }
@@ -348,6 +369,7 @@ function renderRecords(){
    <div class="recordtop"><div><h3>📁 ${esc(first.passenger)} · ${visibleGroup.length} bulto(s)${st==='stored'&&allGroup.length>visibleGroup.length?' pendientes':''}</h3><div class="meta">Código de grupo: <b>${esc(code)}</b> · DNI: <b>${esc(first.dni||'—')}</b></div></div><span class="pill ${delivered===allGroup.length?'delivered':'stored'}">${delivered===allGroup.length?'✓ Todos entregados':delivered?'📦 '+(allGroup.length-delivered)+' en depósito':'📦 En depósito'}</span></div>
    <div class="recordgrid"><div class="kv"><span>Total del grupo</span><b>${money(total)}</b></div><div class="kv"><span>Estado de pago</span><b style="color:${due<=.009?'#087343':paid>0?'#8b5a00':'#c93636'}">${due<=.009?'✓ PAGÓ':paid>0?'PAGO PARCIAL':'✕ NO PAGÓ'}</b><small class="meta">Cobrado: ${money(paid)}${due>.009?' · Falta: '+money(due):' · Sin saldo pendiente'}</small></div><div class="kv"><span>Ingreso</span><b>${esc(dateTime(first.receivedAt))}</b></div><div class="kv"><span>Retiro previsto</span><b>${esc(dateTime(first.pickupAt))}</b></div></div>
    <div class="meta">Recibió: ${esc(first.receivedBy||'—')} · ${visibleGroup.length} ticket(s) en esta vista: ${visibleGroup.map(r=>esc(r.ticket||'—')).join(', ')}</div>
+   ${allGroup.some(r=>Array.isArray(r.pickupChanges)&&r.pickupChanges.length)?'<div class="meta"><b>Historial de reprogramación:</b> '+allGroup.flatMap(r=>(r.pickupChanges||[]).map(c=>esc(dateTime(c.at))+' · '+esc(dateTime(c.from))+' → '+esc(dateTime(c.to))+' · '+esc(c.reason))).join('<br>')+'</div>':''}
    <div style="margin-top:10px;border-top:1px solid #dce5ef;padding-top:8px"><b>Detalle de cada bulto</b>${visibleGroup.map(r=>`<div style="padding:9px 0;border-bottom:1px solid #e6edf5"><div class="recordtop"><div>${r.status==='stored'?`<label style="display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:12px;font-weight:700"><input type="checkbox" class="delivery-pick" data-group="${esc(code)}" value="${esc(r.id)}" style="width:18px;height:18px"> Seleccionar para entrega</label>`:''}<b>${esc(r.kind)} · Ticket N.º ${esc(r.ticket||'—')}</b><div class="meta">Bulto ${r.batchIndex||1}/${r.batchQuantity||allGroup.length} · ${money(r.unitPrice??r.price)} × ${r.stayDays||1} día(s)${Number(r.packingPrice||0)>0?' + embalaje '+money(r.packingPrice):''}</div></div><span class="pill ${r.status}">${r.status==='stored'?'En depósito':'Entregado'}</span></div><div class="meta">Pago: <b style="color:${balance(r)<=.009?'#087343':calcPaid(r)>0?'#8b5a00':'#c93636'}">${balance(r)<=.009?'PAGÓ':calcPaid(r)>0?'PAGO PARCIAL':'NO PAGÓ'}</b> · Ingreso: ${esc(dateTime(r.receivedAt))}${r.status==='delivered'?' · Entregado: '+esc(dateTime(r.deliveredAt)):''}</div><div class="actions no-print">${r.status==='stored'?`<button class="success small" onclick="deliverRecord('${r.id}')">✓ Marcar entregado</button>`:''}<button class="secondary small" onclick="editRecord('${r.id}')">Editar</button><button class="sky small" onclick="printLabel('${r.id}')">Etiqueta</button><button class="secondary small" onclick="quickPayment('${r.id}')">＋ Pago</button><button class="danger small" onclick="deleteRecord('${r.id}')">Eliminar</button></div></div>`).join('')}</div>
    <div class="actions no-print">${delivered<allGroup.length?`<button class="success small" onclick="deliverGroup('${esc(code)}',false)">✓ Entregar todo el grupo</button><button class="sky small" onclick="deliverGroup('${esc(code)}',true)">📦 Entregar solo seleccionados</button>`:''}<button class="primary small" onclick="printGroupPack('${esc(code)}')">🖨 Imprimir duplicado por bulto + recibo del pasajero</button><button class="secondary small" onclick="printGroupReceipt('${esc(code)}')">🎟 Recibo con todos los tickets</button></div>
   </article>`;
@@ -401,6 +423,8 @@ function deliverGroup(code,selectedOnly=false){
 function editRecord(recordId){
  const r=records.find(x=>x.id===recordId);if(!r)return;
  $('editId').value=r.id;$('kind').value=r.kind;$('passenger').value=r.passenger;$('dni').value=r.dni||'';$('receivedBy').value=r.receivedBy||'';$('unitPrice').value=(r.unitPrice??r.price);$('stayDays').value=String(r.stayDays||1);$('packingPrice').value=r.packingPrice||0;$('pickupAt').value=r.pickupAt?new Date(r.pickupAt).toLocaleString('sv-SE').replace(' ','T').slice(0,16):'';$('price').value=r.price;$('qty').value='1';updatePriceTotal();$('initialPayment').value='';$('payment2Amount').value='';$('payment3Amount').value='';$('weight').value=r.weight||'';$('description').value=r.description||'';$('phone').value=r.phone||'';$('notes').value=r.notes||'';
+ $('pickupChangeReason').value='';
+ $('pickupChangeReasonWrap')?.classList.remove('hidden');
  $('formTitle').textContent='Editar bulto '+r.id+' (los pagos no se modifican aquí)';$('saveBtn').textContent='Guardar cambios';showTab('receive');
 }
 
@@ -1013,7 +1037,63 @@ async function restoreCloudSession(){
  }
   
  
- function closeCloud(){$('cloudModal').classList.add('hidden')}
+ 
+const PICKUP_ALARM_KEY='viajesmdq_pickup_alarm_state_v1';
+function pickupAlarmState(){try{return JSON.parse(localStorage.getItem(PICKUP_ALARM_KEY)||'{}')}catch(e){return {}}}
+function savePickupAlarmState(state){localStorage.setItem(PICKUP_ALARM_KEY,JSON.stringify(state))}
+function pickupAlarmNotify(title,body,key){
+ if('Notification' in window && Notification.permission==='granted'){
+  const notice=new Notification(title,{body,tag:key,renotify:false});
+  notice.onclick=()=>{window.focus();showTab('inventory');notice.close()};
+ }
+ const status=$('pickupAlarmStatus');if(status)status.textContent=title+' · '+body;
+}
+async function enablePickupAlarms(){
+ if(!('Notification' in window)){$('pickupAlarmStatus').textContent='Este navegador no admite notificaciones. Probá con Chrome actualizado.';return}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission==='granted'){$('pickupAlarmStatus').textContent='Alarmas activadas en este dispositivo. Se revisan mientras la aplicación permanezca abierta o en segundo plano.';checkPickupAlarms()}
+  else $('pickupAlarmStatus').textContent='No se concedió permiso. Activá las notificaciones del sitio en Chrome.';
+ }catch(e){$('pickupAlarmStatus').textContent='No se pudo activar la alarma: '+e.message}
+ renderPickupAlarmList();
+}
+function checkPickupAlarms(){
+ const now=Date.now(),state=pickupAlarmState();
+ const pending=records.filter(r=>r.status==='stored'&&r.pickupAt&&Number.isFinite(Date.parse(r.pickupAt)));
+ const groups=new Map();
+ pending.forEach(r=>{
+  const group=String(r.groupCode||r.ticketCode||r.id),key=group+'|'+r.pickupAt;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ });
+ for(const [key,items] of groups){
+  const due=Date.parse(items[0].pickupAt),item=state[key]||{};
+  const who=items[0].passenger||'Pasajero',tickets=items.map(r=>r.ticket||r.id).join(', ');
+  const detail=items.length+' bulto(s) · Ticket(s) '+tickets;
+  if(now>=due-15*60*1000&&now<due&&!item.before){
+   pickupAlarmNotify('Retiro próximo · Viajes MDQ',who+' · '+detail+' · Faltan 15 minutos.',key+'|before');
+   item.before=true;item.lastNotice=now;
+  }
+  if(now>=due&&!item.atTime){
+   pickupAlarmNotify('Horario de retiro · Viajes MDQ',who+' · '+detail+' · Retiro previsto ahora.',key+'|ontime');
+   item.atTime=true;item.lastNotice=now;
+  }else if(now>=due&&item.atTime&&now-(item.lastNotice||due)>=30*60*1000){
+   pickupAlarmNotify('Retiro atrasado · Viajes MDQ',who+' · '+detail+' · Sigue pendiente en depósito.',key+'|overdue|'+Math.floor(now/(30*60*1000)));
+   item.lastNotice=now;
+  }
+  state[key]=item;
+ }
+ const activeKeys=new Set(groups.keys());
+ Object.keys(state).forEach(key=>{if(!activeKeys.has(key))delete state[key]});
+ savePickupAlarmState(state);renderPickupAlarmList();
+}
+function renderPickupAlarmList(){
+ const root=$('pickupAlarmList');if(!root)return;
+ const pending=records.filter(r=>r.status==='stored'&&r.pickupAt).sort((a,b)=>Date.parse(a.pickupAt)-Date.parse(b.pickupAt));
+ root.innerHTML=pending.length?pending.slice(0,12).map(r=>'<div class="alarm-item"><b>'+esc(r.passenger||'Pasajero')+'</b> · Ticket '+esc(r.ticket||r.id)+'<br><span class="meta">Retiro: '+esc(dateTime(r.pickupAt))+'</span></div>').join(''):'<div class="empty">No hay retiros programados pendientes.</div>';
+}
+
+function closeCloud(){$('cloudModal').classList.add('hidden')}
 function cloudMessage(t){$('cloudError').textContent=t}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('No se pudo cargar Firebase. Revisá tu conexión a Internet.'));document.head.appendChild(s)})}
 
@@ -1262,344 +1342,168 @@ async function disconnectCloud(){
 
 let mdqScanner = null;
 let mdqFirstScan = null;
+let mdqScanStage = 'passenger';
+let mdqScanBusy = false;
 
 async function startMDQScanner(stage = 'passenger') {
   const output = document.getElementById('mdqScanResult');
   const reader = document.getElementById('mdqQRReader');
-
-  if (!reader || !output) {
-    alert('No se encontró el visor de cámara.');
-    return;
-  }
-
+  if (!reader || !output) { alert('No se encontró el visor de cámara.'); return; }
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    output.textContent =
-      'La cámara necesita HTTPS y un navegador compatible. Abrí la aplicación en Chrome.';
+    output.textContent = 'La cámara necesita HTTPS y un navegador compatible. Abrí la aplicación en Chrome.';
     return;
   }
-
   try {
     await stopMDQScanner();
-
+    mdqScanStage = stage;
+    mdqScanBusy = false;
     if (typeof window.Html5Qrcode === 'undefined') {
       output.textContent = 'Cargando lector QR...';
-
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src =
-          'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
         script.onload = resolve;
-        script.onerror = () =>
-          reject(new Error('No se pudo cargar el lector QR.'));
+        script.onerror = () => reject(new Error('No se pudo cargar el lector QR.'));
         document.head.appendChild(script);
       });
     }
-
     const cameras = await window.Html5Qrcode.getCameras();
-
-    if (!cameras.length) {
-      throw new Error('No se detectó ninguna cámara.');
-    }
-
-    const camera =
-      cameras.find(c => /back|rear|environment|trasera/i.test(c.label)) ||
-      cameras[cameras.length - 1];
-
+    if (!cameras.length) throw new Error('No se detectó ninguna cámara.');
+    const camera = cameras.find(c => /back|rear|environment|trasera/i.test(c.label)) || cameras[cameras.length - 1];
     mdqScanner = new window.Html5Qrcode('mdqQRReader');
-
     output.textContent = 'Cámara iniciando... Apuntá al código QR.';
-
-    await mdqScanner.start(
-      camera.id,
-      {
-        fps: 10,
-        qrbox: { width: 250, height: 250 }
-      },
-      async decodedText => {
-        await stopMDQScanner();
-        findMDQTicket(decodedText, stage);
-      },
-      () => {}
-    );
-
-    output.textContent = 'Cámara activa. Apuntá al código QR.';
+    await mdqScanner.start(camera.id, { fps: 10, qrbox: { width: 250, height: 250 } },
+      decodedText => {
+        if (mdqScanBusy || !mdqScanner) return;
+        mdqScanBusy = true;
+        try { mdqScanner.pause(true); } catch (e) {}
+        findMDQTicket(decodedText, mdqScanStage);
+      }, () => {});
+    output.textContent = stage === 'passenger'
+      ? 'Cámara activa. Escaneá el comprobante del pasajero.'
+      : 'Cámara activa. Escaneá la etiqueta de la valija.';
   } catch (e) {
     console.error('Error al abrir cámara:', e);
     output.textContent = 'No se pudo abrir la cámara: ' + e.message;
     await stopMDQScanner();
   }
- }
- 
-let mdqDniReaderEngine = null;
-let mdqDniControls = null;
-
-async function stopMDQDniScanner() {
-  if (mdqDniControls) {
-    mdqDniControls.stop();
-    mdqDniControls = null;
-  }
-
-  if (mdqDniReaderEngine) {
-    mdqDniReaderEngine.reset();
-    mdqDniReaderEngine = null;
-  }
-
-  const reader = document.getElementById('mdqDniReader');
-  if (reader) reader.innerHTML = '';
 }
 
-async function startMDQDniScanner() {
-  const output = document.getElementById('mdqDniResult');
-  const container = document.getElementById('mdqDniReader');
-
-  try {
-    await stopMDQScanner();
-    await stopMDQDniScanner();
-
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      throw new Error('La cámara necesita HTTPS y un navegador compatible.');
+function resumeMDQScanner(message, delay = 1000) {
+  const output = document.getElementById('mdqScanResult');
+  if (message && output) output.textContent += '\n\n' + message;
+  window.setTimeout(() => {
+    if (!mdqScanner) { mdqScanBusy = false; return; }
+    try {
+      mdqScanner.resume();
+      mdqScanBusy = false;
+      if (output) output.textContent += '\nCámara activa: ' +
+        (mdqScanStage === 'passenger' ? 'comprobante del pasajero.' : 'etiqueta de la valija.');
+    } catch (e) {
+      mdqScanBusy = false;
+      if (output) output.textContent += '\nNo se pudo reanudar la cámara. Tocá «Abrir cámara» para continuar.';
     }
-
-    if (!window.ZXing) {
-      output.textContent = 'Cargando lector de documentos...';
-
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
-        script.onload = resolve;
-        script.onerror = () => reject(
-          new Error('No se pudo cargar el lector PDF417.')
-        );
-        document.head.appendChild(script);
-      });
-    }
-
-    if (!window.ZXing.BrowserPDF417Reader) {
-      throw new Error('El lector PDF417 no está disponible.');
-    }
-
-    const video = document.createElement('video');
-    video.id = 'mdqDniVideo';
-    video.style.width = '100%';
-    video.setAttribute('playsinline', 'true');
-    container.appendChild(video);
-
-    mdqDniReaderEngine = new window.ZXing.BrowserPDF417Reader();
-
-    output.textContent = 'Cámara activa. Apuntá al código PDF417 del DNI.';
-
-    await mdqDniReaderEngine.decodeFromVideoDevice(
-      undefined,
-      video,
-      (result, error, controls) => {
-        if (controls) mdqDniControls = controls;
-
-        if (result) {
-          const contenido = result.getText();
-          stopMDQDniScanner();
-          buscarEquipajePorDNI(contenido);
-        }
-      }
-    );
-
-  } catch (e) {
-    console.error('Error lector DNI:', e);
-    output.textContent = 'No se pudo abrir el lector: ' + e.message;
-    await stopMDQDniScanner();
-  }
+  }, delay);
 }
 
-function buscarEquipajePorDNI(contenido) {
-  const output = document.getElementById('mdqDniResult');
-
-  const candidatos = [...new Set(
-    String(contenido).match(/\d{7,8}/g) || []
-  )];
-
-  const coincidencias = records.filter(r =>
-    candidatos.includes(String(r.dni || '').replace(/\D/g, ''))
-  );
-
-  if (!coincidencias.length) {
-    output.textContent =
-      'No se encontraron equipajes asociados a los números detectados. Revisá el documento y los datos registrados.';
-    return;
-  }
-
-  const grupos = {};
-
-  coincidencias.forEach(r => {
-    const key = r.groupCode || r.ticketCode || r.id;
-    if (!grupos[key]) grupos[key] = [];
-    grupos[key].push(r);
-  });
-
-  output.textContent = '';
-
-  const heading = document.createElement('strong');
-  heading.textContent = 'Equipajes encontrados:';
-  output.appendChild(heading);
-
-  Object.entries(grupos).forEach(([grupo, items]) => {
-    const section = document.createElement('div');
-    section.style.marginTop = '12px';
-
-    const title = document.createElement('p');
-    title.textContent =
-      items[0].passenger + ' · Grupo: ' + grupo;
-    section.appendChild(title);
-
-    items.forEach(r => {
-      const line = document.createElement('p');
-      line.textContent =
-        'Ticket ' + r.ticket + ' · ' +
-        r.kind + ' · ' +
-        (r.status === 'stored' ? 'EN DEPÓSITO' : 'ENTREGADO');
-      section.appendChild(line);
-    });
-
-    output.appendChild(section);
-  });
- }
-                        
 async function stopMDQScanner() {
-  if (!mdqScanner) return;
   const scanner = mdqScanner;
   mdqScanner = null;
-  try {
-    if (scanner.isScanning) await scanner.stop();
-  } catch (e) {}
-  try {
-    await scanner.clear();
-  } catch (e) {}
+  mdqScanBusy = false;
+  if (!scanner) return;
+  try { if (scanner.isScanning) await scanner.stop(); } catch (e) {}
+  try { await scanner.clear(); } catch (e) {}
 }
-
 
 function findMDQTicket(qrText, stage = 'passenger') {
   const output = document.getElementById('mdqScanResult');
   const parts = String(qrText).trim().split('|');
-
   if (parts.length !== 3 || parts[0] !== 'MDQEQ1') {
-    output.textContent = 'QR no válido de Viajes MDQ.';
+    output.textContent = 'QR no válido de Viajes MDQ. Probá nuevamente.';
+    resumeMDQScanner('', 900);
     return;
   }
-
-  const ticket = parts[1];
-  const groupCode = parts[2];
-
+  const ticket = parts[1], groupCode = parts[2];
   const record = records.find(r =>
     String(r.ticket || r.id) === ticket &&
     String(r.groupCode || r.ticketCode || r.id) === groupCode
   );
-
   if (!record) {
-    output.textContent = 'Bulto no encontrado. Revisá la sincronización.';
+    output.textContent = 'Bulto no encontrado. Revisá la sincronización. Podés probar nuevamente.';
+    resumeMDQScanner('', 1000);
     return;
   }
-
   if (stage === 'passenger') {
     if (record.status !== 'stored') {
-      output.textContent = 'Este bulto ya figura como entregado.';
+      output.textContent = 'Este bulto ya figura como entregado. Escaneá otro comprobante.';
+      resumeMDQScanner('', 1000);
       return;
     }
-
-    mdqFirstScan = {
-      ticket,
-      groupCode,
-      recordId: record.id
-    };
-
+    mdqFirstScan = { ticket, groupCode, recordId: record.id };
+    mdqScanStage = 'bag';
     output.textContent =
       '✓ COMPROBANTE DEL PASAJERO LEÍDO\n' +
-      'Ticket: ' + ticket + '\n' +
-      'Grupo: ' + groupCode + '\n' +
-      'Pasajero: ' + (record.passenger || '') + '\n\n' +
-      'Ahora escaneá la etiqueta de la valija.';
-
-    const button = document.createElement('button');
-    button.className = 'primary';
-    button.textContent = '📷 Escanear etiqueta de la valija';
-    button.style.marginTop = '12px';
-    button.onclick = () => startMDQScanner('bag');
-
-    output.appendChild(document.createElement('br'));
-    output.appendChild(button);
+      'Ticket: ' + ticket + '\nGrupo: ' + groupCode +
+      '\nPasajero: ' + (record.passenger || '') +
+      '\n\nAhora apuntá al QR de la etiqueta de la valija. La cámara seguirá activa automáticamente.';
+    resumeMDQScanner('', 1200);
     return;
   }
-
   if (!mdqFirstScan) {
     output.textContent = 'Primero escaneá el comprobante del pasajero.';
+    mdqScanStage = 'passenger';
+    resumeMDQScanner('', 1000);
     return;
   }
-
-  if (
-    ticket !== mdqFirstScan.ticket ||
-    groupCode !== mdqFirstScan.groupCode
-  ) {
+  if (ticket !== mdqFirstScan.ticket || groupCode !== mdqFirstScan.groupCode) {
     output.textContent =
-      '⛔ ENTREGA BLOQUEADA\n' +
-      'El QR de la valija no coincide con el comprobante.\n' +
-      'El primer escaneo sigue guardado.';
-
-    const retry = document.createElement('button');
-    retry.className = 'primary';
-    retry.textContent = 'Volver a escanear la valija';
-    retry.onclick = () => startMDQScanner('bag');
-
-    output.appendChild(document.createElement('br'));
-    output.appendChild(retry);
+      '⛔ ENTREGA BLOQUEADA\nEl QR de la valija no coincide con el comprobante.\n' +
+      'El primer escaneo sigue guardado. Volvé a apuntar al ticket correcto; la cámara seguirá activa.';
+    resumeMDQScanner('', 1200);
     return;
   }
-
-  const currentRecord = records.find(r =>
-    String(r.id) === String(mdqFirstScan.recordId)
-  );
-
+  const currentRecord = records.find(r => String(r.id) === String(mdqFirstScan.recordId));
   if (!currentRecord || currentRecord.status !== 'stored') {
     output.textContent = '⛔ Entrega bloqueada. El bulto ya no está en depósito.';
     mdqFirstScan = null;
+    mdqScanStage = 'passenger';
+    stopMDQScanner();
     return;
   }
-
+  stopMDQScanner();
   output.textContent =
-    '✓ LOS DOS QR COINCIDEN\n' +
-    'Ticket: ' + ticket + '\n' +
-    'Grupo: ' + groupCode + '\n' +
-    'Pasajero: ' + (currentRecord.passenger || '') + '\n' +
-    'Bulto: ' + (currentRecord.kind || '') + '\n' +
-    'Estado: EN DEPÓSITO\n\n' +
-    'Identificación verificada.';
-
+    '✓ LOS DOS QR COINCIDEN\nTicket: ' + ticket + '\nGrupo: ' + groupCode +
+    '\nPasajero: ' + (currentRecord.passenger || '') +
+    '\nBulto: ' + (currentRecord.kind || '') +
+    '\nEstado: EN DEPÓSITO\n\nIdentificación verificada.';
   const button = document.createElement('button');
   button.className = 'primary';
   button.textContent = '✓ CONFIRMAR ENTREGA';
   button.style.marginTop = '12px';
-
   button.onclick = function() {
-    const latest = records.find(r =>
-      String(r.id) === String(mdqFirstScan?.recordId)
-    );
-
+    const latest = records.find(r => String(r.id) === String(mdqFirstScan?.recordId));
     if (!latest || latest.status !== 'stored') {
       output.textContent = 'Entrega bloqueada: el bulto ya no está en depósito.';
       mdqFirstScan = null;
       return;
     }
-
     if (!confirm('¿Confirmás la entrega de este bulto?')) return;
-
     button.disabled = true;
+    const recordId = latest.id;
     mdqFirstScan = null;
-    deliverRecord(latest.id);
+    mdqScanStage = 'passenger';
+    deliverRecord(recordId);
   };
-
   output.appendChild(document.createElement('br'));
   output.appendChild(button);
 }
+
  
  
 loadLocal();
 $('receivedBy').value=localStorage.getItem(EMPKEY)||'';
+checkPickupAlarms();
+setInterval(checkPickupAlarms,30000);
 updatePriceTotal();
 updateDashboard();renderRecords();renderPayments();renderPaymentSelect();
  restoreCloudSession();
