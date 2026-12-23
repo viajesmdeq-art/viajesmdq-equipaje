@@ -1194,8 +1194,8 @@ function startCloudRealtimeListener(){
   .doc(cloudUser.uid)
   .collection('appdata')
   .doc('luggage');
- cloudRealtimeUnsubscribe=ref.onSnapshot(snapshot=>{
-  if(!snapshot.exists||snapshot.metadata?.fromCache)return;
+ cloudRealtimeUnsubscribe=ref.onSnapshot({includeMetadataChanges:true},snapshot=>{
+  if(!snapshot.exists||snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)return;
   const data=snapshot.data()||{};
   if(cloudSyncDepth>0){
    cloudQueuedSnapshot=data;
