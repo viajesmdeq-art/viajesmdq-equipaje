@@ -1054,9 +1054,7 @@ async function pickupAlarmNotify(title,body,key){
  try{
   if(!('Notification' in window) || Notification.permission!=='granted') return;
   const registration=await getPickupServiceWorker();
-  await registration.showNotification(title,{body,tag:key,renotify:false,icon:new URL('icon-192.png',document.baseURI).href}).catch(async()=>{
-   await registration.showNotification(title,{body,tag:key,renotify:false});
-  });
+  await registration.showNotification(title,{body,tag:key,renotify:false});
   if(status)status.textContent=title+' · '+body;
  }catch(e){
   if(status)status.textContent='No se pudo mostrar la alarma: '+e.message;
