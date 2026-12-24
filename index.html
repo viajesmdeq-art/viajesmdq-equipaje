@@ -1341,6 +1341,12 @@ async function connectCloud(){
 function applyCloudSnapshot(data){
  if(!data)return;
  records=Array.isArray(data.records)?data.records:[];
+ const DELETED_RECORDS_KEY='viajesmdq_deleted_records_v1';
+ let localDeletedRecords=[];try{const saved=JSON.parse(localStorage.getItem(DELETED_RECORDS_KEY)||'[]');localDeletedRecords=Array.isArray(saved)?saved:[]}catch(e){localDeletedRecords=[]}
+ const deletedRecordMap=new Map();[...(Array.isArray(data.deletedRecords)?data.deletedRecords:[]),...localDeletedRecords].forEach(item=>{if(item&&item.id)deletedRecordMap.set(String(item.id),{...item,id:String(item.id)})});
+ const deletedRecords=Array.from(deletedRecordMap.values()),deletedRecordIds=new Set(deletedRecords.map(item=>String(item.id)));
+ localStorage.setItem(DELETED_RECORDS_KEY,JSON.stringify(deletedRecords));
+ records=records.filter(r=>!deletedRecordIds.has(String(r.id)));
  const DELETED_SHIFTS_KEY='viajesmdq_deleted_shifts_v1';
  let localDeletedShifts=[];
  try{
@@ -1363,7 +1369,7 @@ function applyCloudSnapshot(data){
  payments=(Array.isArray(data.payments)?data.payments:[]).filter(item=>!deletedShiftIds.has(String(item.shiftId))&&!deletedPaymentIds.has(String(item.id)));
  shifts=(Array.isArray(data.shifts)?data.shifts:[]).filter(item=>!deletedShiftIds.has(String(item.id)));
  expenses=(Array.isArray(data.expenses)?data.expenses:[]).filter(item=>!deletedShiftIds.has(String(item.shiftId)));
- localStorage.setItem('viajesmdq_deleted_records_v1',JSON.stringify(Array.isArray(data.deletedRecords)?data.deletedRecords:[]));
+
  persistLocal();
  if($('receivedBy'))$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
  renderRecords();
