@@ -727,7 +727,7 @@ function renderPayments(){
  const filter=$('paymentShiftFilter')?.value||'current',sh=activeShift();
  const visiblePayments=filter==='all'?payments:payments.filter(p=>!!sh&&p.shiftId===sh.id);
  if(!visiblePayments.length){root.innerHTML=filter==='all'?'<div class="empty">Todavía no hay movimientos de caja registrados.</div>':'<div class="empty">Este turno todavía no tiene movimientos de caja. Los cobros de turnos anteriores siguen guardados en el historial.</div>';return}
- root.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Bulto</th><th>Pasajero</th><th>Importe</th><th>Medio</th><th>Cobró</th><th>Turno</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+visiblePayments.slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).map(p=>`<tr><td>${esc(dateTime(p.at))}</td><td>${esc(p.groupCode||p.code||p.recordId)}</td><td>${esc(p.passenger||'—')}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.by)}</td><td>${esc(shifts.find(x=>x.id===p.shiftId)?.employee||'Sin turno')}</td><td>${p.voidedAt?'ANULADO'+(p.voidReason?' · '+esc(p.voidReason):''):'Válido'}</td><td>${p.voidedAt?'—':`<button class="danger small" onclick="voidPayment('${p.id}')">Corregir/anular</button>`}</td></tr>`).join('')+'</tbody></table></div>';
+ root.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Bulto</th><th>Pasajero</th><th>Importe</th><th>Medio</th><th>Cobró</th><th>Turno</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+visiblePayments.slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).map(p=>`<tr><td>${esc(dateTime(p.at))}</td><td>${esc(p.groupCode||p.code||p.recordId)}</td><td>${esc(p.passenger||'—')}</td><td>${money(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.by)}</td><td>${esc(shifts.find(x=>x.id===p.shiftId)?.employee||'Sin turno')}</td><td>${p.voidedAt?'ANULADO'+(p.voidReason?' · '+esc(p.voidReason):''):'Válido'}</td><td>${p.voidedAt?'—':`<button class="danger small" onclick="voidPayment('${p.id}')">Corregir/anular</button>`}<button class="danger small" onclick="deletePaymentPermanently('${p.id}')">Eliminar pago</button></td></tr>`).join('')+'</tbody></table></div>';
 }
 function openShift(){
  if(activeShift()){alert('Ya hay una caja abierta. Cerrá ese turno antes de abrir otro.');return}
@@ -750,6 +750,19 @@ function closeShift(){
  renderPayments();updateDashboard();if(cloudEnabled)syncCloud();
  alert('Turno cerrado. '+(diff===0?'El total de caja coincide.':'Quedó registrada una diferencia total de '+money(diff)+'.'));
  if(confirm('¿Querés imprimir el informe de cierre de caja?'))printShiftReport(sh.id);
+}
+async function deletePaymentPermanently(paymentId){
+ const p=payments.find(x=>String(x.id)===String(paymentId));if(!p)return;
+ if(!confirm('¿Eliminar definitivamente este pago de '+money(p.amount)+'? Se quitará de caja e historial y se recalculará el saldo del bulto.'))return;
+ const deletedAt=nowISO(),key='viajesmdq_deleted_payments_v1';let deleted=[];
+ try{const saved=JSON.parse(localStorage.getItem(key)||'[]');deleted=Array.isArray(saved)?saved:[]}catch(e){deleted=[]}
+ deleted=deleted.filter(x=>String(x.id)!==String(paymentId));deleted.push({id:String(paymentId),deletedAt,reason:'manual'});localStorage.setItem(key,JSON.stringify(deleted));
+ payments=payments.filter(x=>String(x.id)!==String(paymentId));
+ records.forEach(r=>{if(Array.isArray(r.payments))r.payments=r.payments.filter(x=>String(x.id)!==String(paymentId))});
+ shifts.filter(x=>x.status==='closed').forEach(sh=>{const t=shiftCashTotals(sh);sh.cashIn=t.cashIn;sh.cashOut=t.cashOut;sh.otherPayments=t.other;sh.expectedCash=Number(sh.openingCash||0)+t.cashIn-t.cashOut;sh.expectedAccount=t.nonCash;sh.expectedTotal=sh.expectedCash+sh.expectedAccount;sh.countedTotal=Number(sh.countedCash||0)+Number(sh.countedAccount||0);sh.difference=Math.round((sh.countedTotal-sh.expectedTotal)*100)/100});
+ persistLocal();renderPayments();renderRecords();updateDashboard();
+ const synced=!cloudEnabled?true:await syncCloud();
+ alert(synced?'Pago eliminado de caja e historial. El saldo del bulto fue actualizado.':'Pago quitado de este dispositivo, pero Firebase no confirmó la sincronización. No repitas la operación hasta recuperar la conexión.');
 }
 function voidPayment(paymentId){
  const p=payments.find(x=>x.id===paymentId);if(!p||p.voidedAt)return;const reason=prompt('Motivo de la corrección/anulación del pago. El movimiento quedará registrado como anulado:');if(reason===null)return;if(!reason.trim()){alert('Escribí el motivo para dejar constancia.');return}
@@ -1341,7 +1354,13 @@ function applyCloudSnapshot(data){
  const deletedShifts=Array.from(deletedShiftMap.values());
  const deletedShiftIds=new Set(deletedShifts.map(item=>String(item.id)));
  localStorage.setItem(DELETED_SHIFTS_KEY,JSON.stringify(deletedShifts));
- payments=(Array.isArray(data.payments)?data.payments:[]).filter(item=>!deletedShiftIds.has(String(item.shiftId)));
+ const DELETED_PAYMENTS_KEY='viajesmdq_deleted_payments_v1';
+ let localDeletedPayments=[];try{const saved=JSON.parse(localStorage.getItem(DELETED_PAYMENTS_KEY)||'[]');localDeletedPayments=Array.isArray(saved)?saved:[]}catch(e){localDeletedPayments=[]}
+ const deletedPaymentMap=new Map();[...(Array.isArray(data.deletedPayments)?data.deletedPayments:[]),...localDeletedPayments].forEach(item=>{if(item&&item.id)deletedPaymentMap.set(String(item.id),{...item,id:String(item.id)})});
+ const deletedPayments=Array.from(deletedPaymentMap.values()),deletedPaymentIds=new Set(deletedPayments.map(item=>String(item.id)));
+ localStorage.setItem(DELETED_PAYMENTS_KEY,JSON.stringify(deletedPayments));
+ records=records.map(r=>({...r,payments:Array.isArray(r.payments)?r.payments.filter(p=>!deletedPaymentIds.has(String(p.id))):[]}));
+ payments=(Array.isArray(data.payments)?data.payments:[]).filter(item=>!deletedShiftIds.has(String(item.shiftId))&&!deletedPaymentIds.has(String(item.id)));
  shifts=(Array.isArray(data.shifts)?data.shifts:[]).filter(item=>!deletedShiftIds.has(String(item.id)));
  expenses=(Array.isArray(data.expenses)?data.expenses:[]).filter(item=>!deletedShiftIds.has(String(item.shiftId)));
  localStorage.setItem('viajesmdq_deleted_records_v1',JSON.stringify(Array.isArray(data.deletedRecords)?data.deletedRecords:[]));
@@ -1396,9 +1415,11 @@ async function syncCloud(initial=false){
 
   const DELETE_KEY='viajesmdq_deleted_records_v1';
   const DELETED_SHIFTS_KEY='viajesmdq_deleted_shifts_v1';
+  const DELETED_PAYMENTS_KEY='viajesmdq_deleted_payments_v1';
 
   let localDeleted=[];
   let localDeletedShifts=[];
+  let localDeletedPayments=[];
 
   try{
    const saved=JSON.parse(localStorage.getItem(DELETE_KEY)||'[]');
@@ -1409,9 +1430,8 @@ async function syncCloud(initial=false){
   try{
    const savedShifts=JSON.parse(localStorage.getItem(DELETED_SHIFTS_KEY)||'[]');
    localDeletedShifts=Array.isArray(savedShifts)?savedShifts:[];
-  }catch(e){
-   localDeletedShifts=[];
-  }
+  }catch(e){localDeletedShifts=[]}
+  try{const savedPayments=JSON.parse(localStorage.getItem(DELETED_PAYMENTS_KEY)||'[]');localDeletedPayments=Array.isArray(savedPayments)?savedPayments:[]}catch(e){localDeletedPayments=[]}
 
   function mergeById(remoteList,localList){
    const map=new Map();
@@ -1480,6 +1500,8 @@ async function syncCloud(initial=false){
     remote.deletedShifts,
     localDeletedShifts
    );
+   const deletedPayments=mergeDeleted(remote.deletedPayments,localDeletedPayments);
+   const deletedPaymentIds=new Set(deletedPayments.map(x=>String(x.id)));
    const deletedShiftIds=new Set(deletedShifts.map(x=>String(x.id)));
 
    const deletedIds=new Set(
@@ -1504,18 +1526,13 @@ async function syncCloud(initial=false){
       payments:mergeById(
        remoteRecord?.payments,
        localRecord?.payments || record.payments
-      )
+      ).filter(payment=>!deletedPaymentIds.has(String(payment.id)))
      };
     }).filter(record=>
      !deletedIds.has(String(record.id))
     );
 
-   const mergedPayments=mergeById(
-    remote.payments,
-    payments
-   ).filter(payment=>
-    !deletedIds.has(String(payment.recordId))
-   );
+   const mergedPayments=mergeById(remote.payments,payments).filter(payment=>!deletedPaymentIds.has(String(payment.id)));
 
    mergedData={
     records:mergedRecords,
@@ -1523,7 +1540,8 @@ async function syncCloud(initial=false){
     shifts:mergeById(remote.shifts,shifts).filter(shift=>!deletedShiftIds.has(String(shift.id))),
     expenses:mergeById(remote.expenses,expenses).filter(expense=>!deletedShiftIds.has(String(expense.shiftId))),
     deletedRecords,
-    deletedShifts
+    deletedShifts,
+    deletedPayments
    };
 
    transaction.set(ref,{
@@ -1546,6 +1564,7 @@ async function syncCloud(initial=false){
    DELETED_SHIFTS_KEY,
    JSON.stringify(mergedData.deletedShifts)
   );
+  localStorage.setItem(DELETED_PAYMENTS_KEY,JSON.stringify(mergedData.deletedPayments));
 
   persistLocal();
   if($('receivedBy'))$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
