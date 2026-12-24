@@ -386,7 +386,7 @@ function renderRecords(){
    <div class="meta">Recibió: ${esc(first.receivedBy||'—')} · ${visibleGroup.length} ticket(s) en esta vista: ${visibleGroup.map(r=>esc(r.ticket||'—')).join(', ')}</div>
    ${allGroup.some(r=>Array.isArray(r.pickupChanges)&&r.pickupChanges.length)?'<div class="meta"><b>Historial de reprogramación:</b> '+allGroup.flatMap(r=>(r.pickupChanges||[]).map(c=>esc(dateTime(c.at))+' · '+esc(dateTime(c.from))+' → '+esc(dateTime(c.to))+' · '+esc(c.reason))).join('<br>')+'</div>':''}
    <div style="margin-top:10px;border-top:1px solid #dce5ef;padding-top:8px"><b>Detalle de cada bulto</b>${visibleGroup.map(r=>`<div style="padding:9px 0;border-bottom:1px solid #e6edf5"><div class="recordtop"><div>${r.status==='stored'?`<label style="display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:12px;font-weight:700"><input type="checkbox" class="delivery-pick" data-group="${esc(code)}" value="${esc(r.id)}" style="width:18px;height:18px"> Seleccionar para entrega</label>`:''}<b>${esc(r.kind)} · Ticket N.º ${esc(r.ticket||'—')}</b><div class="meta">Bulto ${r.batchIndex||1}/${r.batchQuantity||allGroup.length} · ${money(r.unitPrice??r.price)} × ${r.stayDays||1} día(s)${Number(r.packingPrice||0)>0?' + embalaje '+money(r.packingPrice):''}</div></div><span class="pill ${r.status}">${r.status==='stored'?'En depósito':'Entregado'}</span></div><div class="meta">Pago: <b style="color:${balance(r)<=.009?'#087343':calcPaid(r)>0?'#8b5a00':'#c93636'}">${balance(r)<=.009?'PAGÓ':calcPaid(r)>0?'PAGO PARCIAL':'NO PAGÓ'}</b> · Ingreso: ${esc(dateTime(r.receivedAt))}${r.status==='delivered'?' · Entregado: '+esc(dateTime(r.deliveredAt)):''}</div><div class="meta">Identificación: <b>${esc(r.description||'Sin señas cargadas')}</b> · Peso: <b>${esc(r.weight||'—')} kg</b></div>${r.notes?`<div class="meta">Observaciones: ${esc(r.notes)}</div>`:'' }<div class="actions no-print">${r.status==='stored'?`<button class="success small" onclick="deliverRecord('${r.id}')">✓ Marcar entregado</button>`:''}<button class="secondary small" onclick="editRecord('${r.id}')">Editar</button><button class="sky small" onclick="printLabel('${r.id}')">Etiqueta</button><button class="secondary small" onclick="quickPayment('${r.id}')">＋ Pago</button><button class="danger small" onclick="deleteRecord('${r.id}')">Eliminar</button></div></div>`).join('')}</div>
-   <div class="actions no-print">${delivered<allGroup.length?`<button class="success small" onclick="deliverGroup('${esc(code)}',false)">✓ Entregar todo el grupo</button><button class="sky small" onclick="deliverGroup('${esc(code)}',true)">📦 Entregar solo seleccionados</button>`:''}<button class="primary small" onclick="printGroupPack('${esc(code)}')">🖨 Imprimir duplicado por bulto + recibo del pasajero</button><button class="secondary small" onclick="printGroupReceipt('${esc(code)}')">🎟 Recibo con todos los tickets</button></div>
+   <div class="actions no-print">${delivered<allGroup.length?`<button class="success small" onclick="deliverGroup('${esc(code)}',false)">✓ Entregar todo el grupo</button><button class="sky small" onclick="deliverGroup('${esc(code)}',true)">📦 Entregar solo seleccionados</button>`:''}<button class="danger small" onclick="deleteGroupRecords('${esc(code)}')">Eliminar grupo completo</button><button class="primary small" onclick="printGroupPack('${esc(code)}')">🖨 Imprimir duplicado por bulto + recibo del pasajero</button><button class="secondary small" onclick="printGroupReceipt('${esc(code)}')">🎟 Recibo con todos los tickets</button></div>
   </article>`;
  }).join('');updateDashboard();
 }
@@ -443,63 +443,29 @@ function editRecord(recordId){
  $('formTitle').textContent='Editar bulto '+r.id+' (los pagos no se modifican aquí)';$('saveBtn').textContent='Guardar cambios';showTab('receive');
 }
 
+async function removeRecordsByIds(recordIds,label){
+ const targets=records.filter(r=>recordIds.includes(String(r.id)));if(!targets.length)return;
+ const deletedAt=nowISO(),key='viajesmdq_deleted_records_v1';let deletedRecords=[];
+ try{const saved=JSON.parse(localStorage.getItem(key)||'[]');deletedRecords=Array.isArray(saved)?saved:[]}catch(e){deletedRecords=[]}
+ const ids=new Set(targets.map(r=>String(r.id)));deletedRecords=deletedRecords.filter(x=>!ids.has(String(x.id)));
+ targets.forEach(r=>deletedRecords.push({id:String(r.id),ticket:String(r.ticket||''),deletedAt,reason:'manual'}));
+ localStorage.setItem(key,JSON.stringify(deletedRecords));
+ records=records.filter(r=>!ids.has(String(r.id)));
+ // Los pagos son movimientos independientes: eliminar bultos no elimina pagos.
+ persistLocal();renderRecords();renderPayments();renderPaymentSelect();updateDashboard();
+ const synced=!cloudEnabled?true:await syncCloud();
+ alert(synced?label+' eliminado(s). Los pagos quedaron conservados en caja e historial.':label+' eliminado(s) de este dispositivo, pero Firebase no confirmó la sincronización. No repitas la operación hasta recuperar la conexión.');
+}
 async function deleteRecord(recordId){
- const r=records.find(x=>x.id===recordId);
- if(!r)return;
-
- if(!confirm(
-  '¿Eliminar el registro '+r.id+'?\n\n' +
-  'Se quitará de la operación y se conservará la marca de eliminación para evitar que reaparezca al sincronizar.'
- ))return;
-
- const deletedAt=nowISO();
-
- const deletedRecord={
-  id:String(r.id),
-  ticket:String(r.ticket || ''),
-  deletedAt,
-  reason:'manual'
- };
-
- try{
-  const previous=JSON.parse(
-   localStorage.getItem('viajesmdq_deleted_records_v1') || '[]'
-  );
-
-  const deletedRecords=Array.isArray(previous)?previous:[];
-  const updated=deletedRecords.filter(
-   x=>String(x.id)!==String(recordId)
-  );
-
-  updated.push(deletedRecord);
-
-  localStorage.setItem(
-   'viajesmdq_deleted_records_v1',
-   JSON.stringify(updated)
-  );
-
-  records=records.filter(x=>String(x.id)!==String(recordId));
-
-  payments=payments.filter(
-   p=>String(p.recordId)!==String(recordId)
-  );
-
-  persistLocal();
-  renderRecords();
-  renderPayments();
-  renderPaymentSelect();
-  updateDashboard();
-
-  if(cloudEnabled){
-   await syncCloud();
-  }
-
-  alert('Registro eliminado de la operación. La eliminación quedó registrada en este dispositivo.');
-
- }catch(e){
-  console.error('Error al eliminar:',e);
-  alert('No se pudo completar la eliminación: '+e.message);
- }
+ const r=records.find(x=>String(x.id)===String(recordId));if(!r)return;
+ if(!confirm('¿Eliminar solamente este bulto?\n\nTicket: '+(r.ticket||r.id)+'\n\nEl pago se conservará en caja e historial.'))return;
+ await removeRecordsByIds([String(recordId)],'Bulto');
+}
+async function deleteGroupRecords(groupCodeValue){
+ const group=records.filter(r=>String(r.groupCode||r.ticketCode||r.id)===String(groupCodeValue));if(!group.length)return;
+ const tickets=group.map(r=>r.ticket||r.id).join(', ');
+ if(!confirm('¿Eliminar los '+group.length+' bultos del grupo '+groupCodeValue+'?\n\nTickets: '+tickets+'\n\nSe eliminarán solamente los bultos. Todos los pagos quedarán conservados en caja e historial.'))return;
+ await removeRecordsByIds(group.map(r=>String(r.id)),'Grupo');
 }
  
 function printLabel(recordId){
