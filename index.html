@@ -206,7 +206,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
   <div class="panel">
    <h2>Configuración de nube</h2>
    <p id="cloudSummary" class="meta">Sin configurar. Los datos se guardan localmente en este dispositivo.</p>
-   <div class="actions"><button class="secondary" onclick="openCloud()">Configurar Firebase</button><button class="secondary" onclick="syncCloud()">Sincronizar ahora</button></div>
+   <div class="actions"><button class="secondary" onclick="openCloud()">Configurar Firebase</button><button class="secondary" onclick="syncCloud()">Sincronizar ahora</button><button class="danger" onclick="publishCashStateAsAuthoritative()">Fijar estado de caja de esta computadora</button></div>
   </div>
  </section>
  <div class="foot">Viajes MDQ · Control interno de equipaje · Conservá copias de seguridad periódicas.</div>
@@ -1360,6 +1360,8 @@ function applyCloudSnapshot(data){
  const deletedShifts=Array.from(deletedShiftMap.values());
  const deletedShiftIds=new Set(deletedShifts.map(item=>String(item.id)));
  localStorage.setItem(DELETED_SHIFTS_KEY,JSON.stringify(deletedShifts));
+ const cashRevision=data.cashStateRevisionAt||'';
+ if(cashRevision)localStorage.setItem('viajesmdq_cash_state_revision_v1',cashRevision);
  const DELETED_PAYMENTS_KEY='viajesmdq_deleted_payments_v1';
  let localDeletedPayments=[];try{const saved=JSON.parse(localStorage.getItem(DELETED_PAYMENTS_KEY)||'[]');localDeletedPayments=Array.isArray(saved)?saved:[]}catch(e){localDeletedPayments=[]}
  const deletedPaymentMap=new Map();[...(Array.isArray(data.deletedPayments)?data.deletedPayments:[]),...localDeletedPayments].forEach(item=>{if(item&&item.id)deletedPaymentMap.set(String(item.id),{...item,id:String(item.id)})});
@@ -1422,6 +1424,7 @@ async function syncCloud(initial=false){
   const DELETE_KEY='viajesmdq_deleted_records_v1';
   const DELETED_SHIFTS_KEY='viajesmdq_deleted_shifts_v1';
   const DELETED_PAYMENTS_KEY='viajesmdq_deleted_payments_v1';
+  const CASH_REVISION_KEY='viajesmdq_cash_state_revision_v1';
 
   let localDeleted=[];
   let localDeletedShifts=[];
@@ -1497,6 +1500,17 @@ async function syncCloud(initial=false){
   await cloudDb.runTransaction(async transaction=>{
    const snap=await transaction.get(ref);
    const remote=snap.exists?snap.data():{};
+   const cashStateRevisionAt=remote.cashStateRevisionAt||localStorage.getItem(CASH_REVISION_KEY)||'';
+   const revisionTime=Date.parse(cashStateRevisionAt);
+   const isAfterCashRevision=item=>{
+    if(!Number.isFinite(revisionTime))return true;
+    const value=item.updatedAt||item.closedAt||item.at||item.openedAt||'';
+    const itemTime=Date.parse(value);
+    return Number.isFinite(itemTime)&&itemTime>revisionTime;
+   };
+   const localShiftsForMerge=shifts.filter(isAfterCashRevision);
+   const localPaymentsForMerge=payments.filter(isAfterCashRevision);
+   const localExpensesForMerge=expenses.filter(isAfterCashRevision);
 
    const deletedRecords=mergeDeleted(
     remote.deletedRecords,
@@ -1538,16 +1552,17 @@ async function syncCloud(initial=false){
      !deletedIds.has(String(record.id))
     );
 
-   const mergedPayments=mergeById(remote.payments,payments).filter(payment=>!deletedPaymentIds.has(String(payment.id)));
+   const mergedPayments=mergeById(remote.payments,localPaymentsForMerge).filter(payment=>!deletedPaymentIds.has(String(payment.id)));
 
    mergedData={
     records:mergedRecords,
     payments:mergedPayments,
-    shifts:mergeById(remote.shifts,shifts).filter(shift=>!deletedShiftIds.has(String(shift.id))),
-    expenses:mergeById(remote.expenses,expenses).filter(expense=>!deletedShiftIds.has(String(expense.shiftId))),
+    shifts:mergeById(remote.shifts,localShiftsForMerge).filter(shift=>!deletedShiftIds.has(String(shift.id))),
+    expenses:mergeById(remote.expenses,localExpensesForMerge).filter(expense=>!deletedShiftIds.has(String(expense.shiftId))),
     deletedRecords,
     deletedShifts,
-    deletedPayments
+    deletedPayments,
+    cashStateRevisionAt
    };
 
    transaction.set(ref,{
@@ -1598,6 +1613,42 @@ async function syncCloud(initial=false){
  
  
  
+
+async function publishCashStateAsAuthoritative(){
+ if(!cloudEnabled||!cloudDb||!cloudUser){
+  alert('Primero conectá Firebase en esta computadora.');
+  return;
+ }
+ if(activeShift()){
+  alert('La caja de esta computadora figura abierta. Cerrala antes de fijar el estado como oficial.');
+  return;
+ }
+ const at=nowISO();
+ if(!confirm('¿Tomar el estado de CAJA de esta computadora como el estado oficial para todos los dispositivos?\\n\\nSe sincronizarán únicamente los turnos, movimientos de caja y gastos que ves en esta computadora. Si están vacíos, el celular dejará de recuperar su caja vieja.\\n\\nLos bultos y los pagos asociados a cada bulto NO se modificarán.')){
+  return;
+ }
+ const ref=cloudDb.collection('users').doc(cloudUser.uid).collection('appdata').doc('luggage');
+ try{
+  await cloudDb.runTransaction(async transaction=>{
+   const snap=await transaction.get(ref);
+   const remote=snap.exists?snap.data():{};
+   transaction.set(ref,{
+    shifts:[...shifts],
+    payments:[...payments],
+    expenses:[...expenses],
+    cashStateRevisionAt:at,
+    schemaVersion:3,
+    updatedAt:at
+   },{merge:true});
+  });
+  localStorage.setItem('viajesmdq_cash_state_revision_v1',at);
+  cloudMessage('Estado de caja de esta computadora fijado como oficial.');
+  alert('Estado de caja sincronizado. Los otros dispositivos recibirán este estado y no volverán a incorporar turnos anteriores a esta actualización.');
+ }catch(e){
+  console.error('No se pudo fijar el estado de caja:',e);
+  alert('Firebase no confirmó el cambio: '+e.message);
+ }
+}
 
 async function disconnectCloud(){
  try{
