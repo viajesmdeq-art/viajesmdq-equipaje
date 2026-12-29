@@ -900,10 +900,13 @@ function printShiftReport(shiftId){
  frame.style.position='fixed';
  frame.style.left='-10000px';
  frame.style.top='0';
- frame.style.width='1px';
+ frame.style.width='80mm';
  frame.style.height='1px';
  frame.style.border='0';
+ let printStarted=false;
  frame.onload=()=>{
+  if(printStarted)return;
+  printStarted=true;
   setTimeout(()=>{
    try{
     const printWindow=frame.contentWindow;
@@ -924,8 +927,8 @@ function printShiftReport(shiftId){
    }
   },250);
  };
- document.body.appendChild(frame);
  frame.srcdoc=report;
+ document.body.appendChild(frame);
 }
 
 function renderShiftUI(){
