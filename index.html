@@ -818,17 +818,41 @@ function printShiftReport(shiftId){
  const countedCash=Number(sh.countedCash||0),countedAccount=Number(sh.countedAccount||0),countedTotal=Number(sh.countedTotal??(countedCash+countedAccount));
  const report=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de caja Viajes MDQ</title>
  <style>
- @page{size:A4;margin:14mm}
- *{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#172033;margin:0}
- h1{font-size:22px;color:#0B2559;margin:0}h2{font-size:16px;color:#0B2559;margin:20px 0 8px}
- .head{border-bottom:3px solid #00B2FE;padding-bottom:10px;margin-bottom:14px}
- .muted{color:#65718a;font-size:11px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
- .box{border:1px solid #dce5f0;border-radius:7px;padding:9px}.box span{display:block;color:#65718a;font-size:10px}.box b{display:block;font-size:15px;margin-top:4px}
- table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:10px}
- th,td{border-bottom:1px solid #dce5f0;padding:6px;text-align:left;vertical-align:top}
- th{background:#f2f6fb;color:#0B2559}.right{text-align:right}
- .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:42px}.sign div{border-top:1px solid #555;padding-top:6px}
- .note{border:1px solid #dce5f0;padding:9px;border-radius:6px;margin-top:12px}
+ @page{size:80mm auto;margin:3mm 3mm 4mm}
+ *{box-sizing:border-box}
+ html,body{width:100%;margin:0;padding:0}
+ body{width:74mm;max-width:74mm;font:12px/1.4 Arial,Helvetica,sans-serif;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ h1{font-size:16px;line-height:1.2;color:#0B2559;margin:0 0 4px;font-weight:800}
+ h2{font-size:14px;line-height:1.25;color:#0B2559;margin:15px 0 7px;padding-bottom:4px;border-bottom:1px solid #9aa8b8;break-after:avoid}
+ .head{border-bottom:2px solid #00B2FE;padding-bottom:7px;margin-bottom:9px}
+ .muted{color:#333;font-size:10px}
+ .grid{display:block;margin:7px 0}
+ .box{border:0;border-bottom:1px dotted #999;border-radius:0;padding:5px 1px;break-inside:avoid}
+ .box span{display:block;color:#333;font-size:10px;font-weight:600}
+ .box b{display:block;font-size:13px;line-height:1.3;margin-top:1px;overflow-wrap:anywhere}
+ table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:11px;table-layout:fixed}
+ thead{display:none}
+ tbody{display:block;width:100%}
+ tbody tr{display:block;border:1px solid #999;border-radius:3px;margin:0 0 7px;padding:4px 5px;break-inside:avoid}
+ td{display:block;border:0;padding:2px 0;text-align:left;overflow-wrap:anywhere;word-break:break-word}
+ td:before{font-weight:700;color:#222}
+ table:first-of-type td:nth-child(1):before{content:'Fecha: '}
+ table:first-of-type td:nth-child(2):before{content:'Grupo / ticket: '}
+ table:first-of-type td:nth-child(3):before{content:'Pasajero: '}
+ table:first-of-type td:nth-child(4):before{content:'Medio: '}
+ table:first-of-type td:nth-child(5):before{content:'Importe: '}
+ table:first-of-type td:nth-child(6):before{content:'Cobró: '}
+ table:first-of-type td:nth-child(7):before{content:'Estado: '}
+ table:nth-of-type(2) td:nth-child(1):before{content:'Fecha: '}
+ table:nth-of-type(2) td:nth-child(2):before{content:'Motivo: '}
+ table:nth-of-type(2) td:nth-child(3):before{content:'Importe: '}
+ table:nth-of-type(2) td:nth-child(4):before{content:'Registró: '}
+ td[colspan]:before{content:none!important}
+ p{font-size:11px;line-height:1.45;margin:8px 0}
+ .sign{display:block;margin-top:24px}
+ .sign div{border-top:1px solid #555;padding-top:5px;margin-top:22px;font-size:11px;break-inside:avoid}
+ .note{border:1px solid #999;padding:7px;margin-top:10px}
+ @media screen{body{margin:0 auto;padding:8px;background:#fff}.head,h2,.box,tbody tr{break-inside:avoid}}
  </style></head><body>
  <div class="head"><h1>VIAJES MDQ · INFORME DE CIERRE DE CAJA</h1><div class="muted">Terminal de Mar del Plata · Local 3B</div></div>
  <div class="grid">
