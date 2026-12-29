@@ -824,7 +824,7 @@ function printShiftReport(shiftId){
  @page{size:80mm auto;margin:3mm 3mm 4mm}
  *{box-sizing:border-box}
  html,body{width:100%;margin:0;padding:0}
- body{width:70mm;max-width:70mm;margin:0 auto;font:14.5px/1.45 Arial,Helvetica,sans-serif;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative;left:-1.5mm}
+ body{width:70mm;max-width:70mm;margin:0 auto;font:14px/1.5 Arial,Helvetica,sans-serif;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative;left:-1.5mm}
  h1{font-size:17px;line-height:1.2;color:#0B2559;margin:0 0 4px;font-weight:800}
  h2{font-size:15px;line-height:1.25;color:#0B2559;margin:15px 0 7px;padding-bottom:4px;border-bottom:1px solid #9aa8b8;break-after:avoid}
  .head{border-bottom:2px solid #00B2FE;padding-bottom:7px;margin-bottom:9px}
@@ -917,11 +917,8 @@ function printShiftReport(shiftId){
     if(!printWindow)throw new Error('No se pudo preparar el informe.');
     const printDoc=frame.contentDocument;
     if(!printDoc||!printDoc.body||!printDoc.head)throw new Error('No se pudo medir el informe.');
-    const contentHeightPx=Math.max(printDoc.body.scrollHeight,printDoc.documentElement.scrollHeight);
-    const paperHeightMm=Math.ceil((contentHeightPx+24)*25.4/96+7);
-    const paperStyle=printDoc.createElement('style');
-    paperStyle.textContent='@page{size:80mm '+paperHeightMm+'mm;margin:3mm 3mm 4mm}';
-    printDoc.head.appendChild(paperStyle);
+    // Dejar que el navegador divida el informe en varias tiras térmicas legibles.
+    // No crear una única página gigante: el controlador puede reducirla para hacerla entrar.
     printWindow.focus();
     printWindow.print();
    }catch(error){
