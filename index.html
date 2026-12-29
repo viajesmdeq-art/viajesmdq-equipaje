@@ -672,7 +672,7 @@ function printGroupPack(code){
  const frame=document.createElement('iframe');
  frame.title='Impresión de tickets Viajes MDQ';
  frame.setAttribute('aria-hidden','true');
- frame.style.position='fixed';frame.style.left='-10000px';frame.style.top='0';frame.style.width='1px';frame.style.height='1px';frame.style.border='0';
+ frame.style.position='fixed';frame.style.left='-10000px';frame.style.top='0';frame.style.width='80mm';frame.style.height='1px';frame.style.border='0';
  frame.onload=()=>{try{frame.contentWindow.addEventListener('afterprint',()=>frame.remove(),{once:true});}catch(e){}};
  document.body.appendChild(frame);frame.srcdoc=html;
  setTimeout(()=>{if(frame.isConnected)frame.remove()},120000);
@@ -821,7 +821,7 @@ function printShiftReport(shiftId){
  @page{size:80mm auto;margin:3mm 3mm 4mm}
  *{box-sizing:border-box}
  html,body{width:100%;margin:0;padding:0}
- body{width:72mm;max-width:72mm;margin-left:2mm;font:12px/1.4 Arial,Helvetica,sans-serif;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{width:70mm;max-width:70mm;margin-left:3.5mm;font:12px/1.4 Arial,Helvetica,sans-serif;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  h1{font-size:16px;line-height:1.2;color:#0B2559;margin:0 0 4px;font-weight:800}
  h2{font-size:14px;line-height:1.25;color:#0B2559;margin:15px 0 7px;padding-bottom:4px;border-bottom:1px solid #9aa8b8;break-after:avoid}
  .head{border-bottom:2px solid #00B2FE;padding-bottom:7px;margin-bottom:9px}
