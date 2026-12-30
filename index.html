@@ -563,6 +563,7 @@ function groupPrintHTML(code,duplicate=true){
    <div class="code">TICKET N.º ${esc(ticket)}</div>
    <div class="kind">${esc(r.kind)} · ${esc(r.passenger)}</div>
    <div class="line">DNI: <b>${esc(r.dni||'—')}</b></div>
+   <div class="line">Teléfono: <b>${esc(r.phone||'—')}</b></div>
    <div class="line">Código de grupo: <b>${esc(group)}</b></div>
    <div class="qr" data-qr="${esc(qr)}"></div>
    <div class="line">Precio bulto: ${money(r.unitPrice??r.price)}</div>
