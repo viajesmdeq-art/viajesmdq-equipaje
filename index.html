@@ -25,6 +25,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 .shift-card-title small{display:block;color:var(--muted);font-size:11px;font-weight:500}
 @media(min-width:650px){.wrap{padding:22px 18px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.searchrow{grid-template-columns:2fr 1fr 1fr}.modalback{align-items:center}.recordgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{.top,.tabs,.actions,.no-print,.foot{display:none!important}body{background:#fff;padding:0}.wrap{max-width:none;padding:0}.panel,.record{box-shadow:none;break-inside:avoid}.record{border:1px solid #aaa}.stats{grid-template-columns:repeat(4,1fr)}}
+<style>.fee-hint{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:5px;background:#e8f1ff;color:#174a85;font-size:11px;font-weight:700;white-space:nowrap}</style>
 </style>
 </head>
 <body>
@@ -67,11 +68,11 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="field hidden" id="pickupChangeReasonWrap"><label for="pickupChangeReason">Motivo de reprogramación *</label><input id="pickupChangeReason" placeholder="Ej. Cambio de pasaje"></div>
     <div class="field"><label for="price">Total del servicio ($ ARS)</label><input id="price" type="number" min="0" step="0.01" placeholder="Se calcula automáticamente" readonly></div>
     <div class="field"><label for="initialPayment">Importe del pago 1 ($ ARS)</label><input id="initialPayment" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
-    <div class="field"><label for="payMethod">Medio de pago 1</label><select id="payMethod" onchange="updatePaymentPreview()"><option>Efectivo</option><option>Transferencia</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
+    <div class="field"><label for="payMethod">Medio de pago 1 <span id="payMethodFeeHint" class="fee-hint"></span></label><select id="payMethod" onchange="updatePaymentPreview()"><option>Efectivo</option><option>Transferencia</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
     <div class="field"><label for="payment2Amount">Segundo pago / otro medio ($ ARS)</label><input id="payment2Amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
-    <div class="field"><label for="payment2Method">Medio de pago 2</label><select id="payment2Method" onchange="updatePaymentPreview()"><option>Transferencia</option><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
+    <div class="field"><label for="payment2Method">Medio de pago 2 <span id="payment2MethodFeeHint" class="fee-hint"></span></label><select id="payment2Method" onchange="updatePaymentPreview()"><option>Transferencia</option><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
     <div class="field"><label for="payment3Amount">Tercer pago / otro medio ($ ARS)</label><input id="payment3Amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
-    <div class="field"><label for="payment3Method">Medio de pago 3</label><select id="payment3Method" onchange="updatePaymentPreview()"><option>Débito</option><option>Efectivo</option><option>Transferencia</option><option>Crédito</option><option>Otro</option></select></div>
+    <div class="field"><label for="payment3Method">Medio de pago 3 <span id="payment3MethodFeeHint" class="fee-hint"></span></label><select id="payment3Method" onchange="updatePaymentPreview()"><option>Débito</option><option>Efectivo</option><option>Transferencia</option><option>Crédito</option><option>Otro</option></select></div>
     <div class="field"><label for="weight">Peso aproximado (kg)</label><input id="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Opcional"></div>
     <div class="field"><label for="description">Descripción / identificación</label><input id="description" placeholder="Color, marca, cinta u otra seña"></div>
     <div class="field"><label for="phone">Teléfono de contacto (opcional)</label><input id="phone" type="tel" autocomplete="tel" placeholder="Teléfono"></div>
@@ -141,11 +142,11 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
    <h3 style="font-size:14px;color:var(--navy);margin:12px 0 8px">Cómo paga el cliente</h3>
    <div class="grid two">
     <div class="field"><label for="extraAmount">Importe base 1 ($ ARS)</label><input id="extraAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updateGroupPaymentPreview()"></div>
-    <div class="field"><label for="extraMethod">Medio de pago 1</label><select id="extraMethod" onchange="updateGroupPaymentPreview()"><option>Efectivo</option><option>Transferencia</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
+    <div class="field"><label for="extraMethod">Medio de pago 1 <span id="extraMethodFeeHint" class="fee-hint"></span></label><select id="extraMethod" onchange="updateGroupPaymentPreview()"><option>Efectivo</option><option>Transferencia</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
     <div class="field"><label for="extraAmount2">Importe base 2 ($ ARS)</label><input id="extraAmount2" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updateGroupPaymentPreview()"></div>
-    <div class="field"><label for="extraMethod2">Medio de pago 2</label><select id="extraMethod2" onchange="updateGroupPaymentPreview()"><option>Transferencia</option><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
+    <div class="field"><label for="extraMethod2">Medio de pago 2 <span id="extraMethod2FeeHint" class="fee-hint"></span></label><select id="extraMethod2" onchange="updateGroupPaymentPreview()"><option>Transferencia</option><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
     <div class="field"><label for="extraAmount3">Importe base 3 ($ ARS)</label><input id="extraAmount3" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updateGroupPaymentPreview()"></div>
-    <div class="field"><label for="extraMethod3">Medio de pago 3</label><select id="extraMethod3" onchange="updateGroupPaymentPreview()"><option>Débito</option><option>Efectivo</option><option>Transferencia</option><option>Crédito</option><option>Otro</option></select></div>
+    <div class="field"><label for="extraMethod3">Medio de pago 3 <span id="extraMethod3FeeHint" class="fee-hint"></span></label><select id="extraMethod3" onchange="updateGroupPaymentPreview()"><option>Débito</option><option>Efectivo</option><option>Transferencia</option><option>Crédito</option><option>Otro</option></select></div>
    </div>
    <div class="actions"><button class="primary" onclick="addPayment()">✓ Confirmar cobro del grupo</button></div>
    <select id="paymentRecord" class="hidden" aria-hidden="true"></select>
@@ -319,6 +320,7 @@ function syncStayDaysFromPickup(){const val=$('pickupAt')?.value;if(!val)return;
  }
 function paymentInputs(){return [{amount:Number($('initialPayment')?.value||0),method:$('payMethod')?.value||'Efectivo'},{amount:Number($('payment2Amount')?.value||0),method:$('payment2Method')?.value||'Transferencia'},{amount:Number($('payment3Amount')?.value||0),method:$('payment3Method')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>{const fee=['Transferencia','Débito'].includes(p.method)?Math.round(p.amount*0.035*100)/100:0;return {...p,fee,gross:Math.round((p.amount+fee)*100)/100}})}
 function updatePaymentPreview(){
+ [['payMethod','payMethodFeeHint'],['payment2Method','payment2MethodFeeHint'],['payment3Method','payment3MethodFeeHint']].forEach(([selectId,hintId])=>{const method=$(selectId)?.value||'';const hint=$(hintId);if(hint)hint.textContent=['Transferencia','Débito'].includes(method)?'RECARGO +3,5%':''});
  const baseTotal=Number($('price')?.value||0), entries=paymentInputs(), transferFee=entries.filter(p=>p.method==='Transferencia').reduce((s,p)=>s+p.fee,0), debitFee=entries.filter(p=>p.method==='Débito').reduce((s,p)=>s+p.fee,0), fee=transferFee+debitFee, total=Math.round((baseTotal+fee)*100)/100, received=entries.reduce((sum,p)=>sum+p.gross,0), remaining=Math.max(0,Math.round((total-received)*100)/100);
  const el=$('paymentPreview');if(!el)return;
  let state=received<=0?'IMPAGO':received+0.009>=total?'PAGÓ · TOTAL CUBIERTO':'PAGO PARCIAL';
@@ -697,6 +699,7 @@ function findPaymentGroup(){
 }
 function extraPaymentInputs(){return [{amount:Number($('extraAmount')?.value||0),method:$('extraMethod')?.value||'Efectivo'},{amount:Number($('extraAmount2')?.value||0),method:$('extraMethod2')?.value||'Transferencia'},{amount:Number($('extraAmount3')?.value||0),method:$('extraMethod3')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>{const fee=['Transferencia','Débito'].includes(p.method)?Math.round(p.amount*0.035*100)/100:0;return {...p,fee,gross:Math.round((p.amount+fee)*100)/100}})}
 function updateGroupPaymentPreview(){
+ [['extraMethod','extraMethodFeeHint'],['extraMethod2','extraMethod2FeeHint'],['extraMethod3','extraMethod3FeeHint']].forEach(([selectId,hintId])=>{const method=$(selectId)?.value||'';const hint=$(hintId);if(hint)hint.textContent=['Transferencia','Débito'].includes(method)?'RECARGO +3,5%':''});
  const el=$('groupPaymentPreview');if(!el)return;const group=findPaymentGroup(),entries=extraPaymentInputs(),transferFee=entries.filter(p=>p.method==='Transferencia').reduce((a,p)=>a+p.fee,0),debitFee=entries.filter(p=>p.method==='Débito').reduce((a,p)=>a+p.fee,0),fee=transferFee+debitFee,gross=entries.reduce((a,p)=>a+p.gross,0);
  if(!group.length){el.className='notice';el.textContent='Ingresá un código de grupo válido para ver todos los bultos, el total y el saldo pendiente.';return}
  const service=group.reduce((a,r)=>a+Number(r.price||0),0),paid=group.reduce((a,r)=>a+calcPaid(r),0),due=Math.max(0,service-paid);
