@@ -67,14 +67,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="field"><label for="pickupAt">Fecha y hora prevista de retiro</label><input id="pickupAt" type="datetime-local" onchange="syncStayDaysFromPickup()"><small class="meta">La fecha y hora de ingreso se registran automáticamente al guardar.</small></div>
     <div class="field hidden" id="pickupChangeReasonWrap"><label for="pickupChangeReason">Motivo de reprogramación *</label><input id="pickupChangeReason" placeholder="Ej. Cambio de pasaje"></div>
     <div class="field"><label for="price">Total del servicio ($ ARS)</label><input id="price" type="number" min="0" step="0.01" placeholder="Se calcula automáticamente" readonly></div>
-    <div class="field"><label for="initialPayment">Importe del pago 1 ($ ARS)</label><input id="initialPayment" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
-    <div class="field"><label for="payMethod">Medio de pago 1 <span id="payMethodFeeHint" class="fee-hint"></span></label><select id="payMethod" onchange="updatePaymentPreview()"><option>Efectivo</option><option>Transferencia</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
-    <div class="field"><label for="payment2Amount">Segundo pago / otro medio ($ ARS)</label><input id="payment2Amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
-    <div class="field"><label for="payment2Method">Medio de pago 2 <span id="payment2MethodFeeHint" class="fee-hint"></span></label><select id="payment2Method" onchange="updatePaymentPreview()"><option>Transferencia</option><option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
-    <div class="field"><label for="payment3Amount">Tercer pago / otro medio ($ ARS)</label><input id="payment3Amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
-    <div class="field"><label for="payment3Method">Medio de pago 3 <span id="payment3MethodFeeHint" class="fee-hint"></span></label><select id="payment3Method" onchange="updatePaymentPreview()"><option>Débito</option><option>Efectivo</option><option>Transferencia</option><option>Crédito</option><option>Otro</option></select></div>
-    <div class="field"><label for="weight">Peso aproximado (kg)</label><input id="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Opcional"></div>
-    <div class="field"><label for="description">Descripción / identificación</label><input id="description" placeholder="Color, marca, cinta u otra seña"></div>
+    <div class="field"><label for="initialPayment">Importe del pago ($ ARS)</label><input id="initialPayment" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
+    <div class="field"><label for="payMethod">Medio de pago <span id="payMethodFeeHint" class="fee-hint"></span></label><select id="payMethod" onchange="updatePaymentPreview()"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Débito</option></select></div>
     <div class="field"><label for="phone">Teléfono de contacto (opcional)</label><input id="phone" type="tel" autocomplete="tel" placeholder="Teléfono"></div>
    </div>
    <div class="field" style="margin-top:10px"><label for="notes">Observaciones del estado del bulto</label><textarea id="notes" placeholder="Daños visibles, embalaje, aclaraciones..."></textarea></div>
@@ -318,23 +312,24 @@ function syncStayDaysFromPickup(){const val=$('pickupAt')?.value;if(!val)return;
   pad(date.getHours())+':'+
   pad(date.getMinutes());
  }
-function paymentInputs(){return [{amount:Number($('initialPayment')?.value||0),method:$('payMethod')?.value||'Efectivo'},{amount:Number($('payment2Amount')?.value||0),method:$('payment2Method')?.value||'Transferencia'},{amount:Number($('payment3Amount')?.value||0),method:$('payment3Method')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>{const fee=['Transferencia','Débito'].includes(p.method)?Math.round(p.amount*0.035*100)/100:0;return {...p,fee,gross:Math.round((p.amount+fee)*100)/100}})}
+function paymentInputs(){const amount=Number($('initialPayment')?.value||0),method=$('payMethod')?.value||'Efectivo';if(amount<=0)return [];const rate=method==='QR'?0.035:method==='Débito'?0.0315:0,fee=Math.round(amount*rate*100)/100;return [{amount,method,fee,gross:Math.round((amount+fee)*100)/100}]}
 function updatePaymentPreview(){
- [['payMethod','initialPayment','payMethodFeeHint'],['payment2Method','payment2Amount','payment2MethodFeeHint'],['payment3Method','payment3Amount','payment3MethodFeeHint']].forEach(([selectId,amountId,hintId])=>{const method=$(selectId)?.value||'',amount=Number($(amountId)?.value||0),hint=$(hintId);if(!hint)return;if(['Transferencia','Débito'].includes(method)){const fee=Math.round(amount*0.035*100)/100,total=Math.round((amount+fee)*100)/100;hint.textContent=amount>0?'RECARGO '+money(fee)+' · TOTAL '+money(total):'RECARGO +3,5%'}else hint.textContent=''});
- const baseTotal=Number($('price')?.value||0), entries=paymentInputs(), transferFee=entries.filter(p=>p.method==='Transferencia').reduce((s,p)=>s+p.fee,0), debitFee=entries.filter(p=>p.method==='Débito').reduce((s,p)=>s+p.fee,0), fee=transferFee+debitFee, total=Math.round((baseTotal+fee)*100)/100, received=entries.reduce((sum,p)=>sum+p.gross,0), remaining=Math.max(0,Math.round((total-received)*100)/100);
+ const method=$('payMethod')?.value||'Efectivo',amount=Number($('initialPayment')?.value||0),hint=$('payMethodFeeHint'),rate=method==='QR'?0.035:method==='Débito'?0.0315:0,fee=Math.round(amount*rate*100)/100,totalWithFee=Math.round((amount+fee)*100)/100;
+ if(hint)hint.textContent=rate?(amount>0?'RECARGO '+(rate*100).toLocaleString('es-AR')+'% · '+money(fee)+' · TOTAL '+money(totalWithFee):'RECARGO '+(rate*100).toLocaleString('es-AR')+'%'):'';
+ const baseTotal=Number($('price')?.value||0),entries=paymentInputs(),total=Math.round((baseTotal+fee)*100)/100,received=entries.reduce((sum,p)=>sum+p.gross,0),remaining=Math.max(0,Math.round((total-received)*100)/100);
  const el=$('paymentPreview');if(!el)return;
  let state=received<=0?'IMPAGO':received+0.009>=total?'PAGÓ · TOTAL CUBIERTO':'PAGO PARCIAL';
  el.className='notice '+(state==='PAGÓ · TOTAL CUBIERTO'?'oknotice':'');
- el.innerHTML='Estado de pago: <b>'+state+'</b><br>Servicio '+money(baseTotal)+(transferFee>0?' · Recargo transferencia 3,5% '+money(transferFee):'')+(debitFee>0?' · Recargo débito 3,5% '+money(debitFee):'')+'<br><b>Total a cobrar '+money(total)+'</b> · Cobrado '+money(received)+(remaining>0?' · Falta cobrar '+money(remaining):' · Sin saldo pendiente');
+ el.innerHTML='Estado de pago: <b>'+state+'</b><br>Servicio '+money(baseTotal)+(fee>0?' · Recargo '+(rate*100).toLocaleString('es-AR')+'% '+money(fee):'')+'<br><b>Total a cobrar '+money(total)+'</b> · Cobrado '+money(received)+(remaining>0?' · Falta cobrar '+money(remaining):' · Sin saldo pendiente');
 }
 function resetForm(){
- ['editId','passenger','dni','price','initialPayment','payment2Amount','payment3Amount','weight','description','phone','notes','pickupAt','pickupChangeReason'].forEach(k=>$(k).value='');
+ ['editId','passenger','dni','price','initialPayment','phone','notes','pickupAt','pickupChangeReason'].forEach(k=>$(k).value='');
  $('pickupChangeReasonWrap')?.classList.add('hidden');
- $('unitPrice').value='4000';$('stayDays').value='1';$('packingPrice').value='0';$('qty').value='1';$('kind').value='Valija';$('payMethod').value='Efectivo';$('payment2Method').value='Transferencia';$('payment3Method').value='Débito';$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
+ $('unitPrice').value='4000';$('stayDays').value='1';$('packingPrice').value='0';$('qty').value='1';$('kind').value='Valija';$('payMethod').value='Efectivo';$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
  $('formTitle').textContent='Registrar recepción de equipaje';$('saveBtn').textContent='✓ Registrar bultos y generar tickets';editingId=null;updatePriceTotal();
 }
 function saveRecord(){
- const passenger=$('passenger').value.trim(), receivedBy=(activeShift()?.employee||$('receivedBy').value).trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), transferFee=initialPayments.filter(p=>p.method==='Transferencia').reduce((sum,p)=>sum+p.fee,0), debitFee=initialPayments.filter(p=>p.method==='Débito').reduce((sum,p)=>sum+p.fee,0), allFees=transferFee+debitFee, total=Math.round((baseTotal+allFees)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
+ const passenger=$('passenger').value.trim(), receivedBy=(activeShift()?.employee||$('receivedBy').value).trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), qrFee=initialPayments.filter(p=>p.method==='QR').reduce((sum,p)=>sum+p.fee,0), debitFee=initialPayments.filter(p=>p.method==='Débito').reduce((sum,p)=>sum+p.fee,0), allFees=qrFee+debitFee, total=Math.round((baseTotal+allFees)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
  if(!passenger||!receivedBy||$('unitPrice').value===''){alert('Completá nombre del pasajero, recibido por y precio por bulto.');return}
  if(unitPrice<0||initialPayments.some(p=>p.amount<0)||initial>total+0.009){alert('Revisá los importes: los pagos ingresados no pueden superar el total del grupo ('+money(total)+').');return}
  if(initial>0&&!activeShift()){alert('Primero abrí la caja con el nombre del empleado responsable. Los pagos deben quedar asociados a un turno.');return}
@@ -349,7 +344,7 @@ function saveRecord(){
    r.pickupChanges=Array.isArray(r.pickupChanges)?r.pickupChanges:[];
    r.pickupChanges.push({from:oldPickupAt,to:newPickupAt,reason,at:nowISO(),by:receivedBy});
   }
-  Object.assign(r,{kind:$('kind').value,passenger,dni:$('dni').value.trim(),receivedBy,price:unitPrice*stayDays+packingPrice,unitPrice,stayDays,packingPrice,pickupAt,weight:$('weight').value,description:$('description').value.trim(),phone:$('phone').value.trim(),notes:$('notes').value.trim(),updatedAt:nowISO()});
+  Object.assign(r,{kind:$('kind').value,passenger,dni:$('dni').value.trim(),receivedBy,price:unitPrice*stayDays+packingPrice,unitPrice,stayDays,packingPrice,pickupAt,phone:$('phone').value.trim(),notes:$('notes').value.trim(),updatedAt:nowISO()});
   localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();if(cloudEnabled)syncCloud();alert('Registro actualizado.');showTab('inventory');return;
  }
  const created=[], sharedCode=groupCode();
@@ -359,10 +354,10 @@ function saveRecord(){
   records.unshift(r);created.push(r);
  }
  if(initialPayments.length){
-  if(allFees>0){const perPiece=Math.round((allFees/created.length)*100)/100;let assigned=0;created.forEach((r,i)=>{const feeShare=i===created.length-1?Math.round((allFees-assigned)*100)/100:perPiece;r.price=Math.round((r.price+feeShare)*100)/100;assigned+=feeShare;});if(transferFee>0)created[0].transferFees=(Number(created[0].transferFees||0)+transferFee);if(debitFee>0)created[0].debitFees=(Number(created[0].debitFees||0)+debitFee);}
+  if(allFees>0){const perPiece=Math.round((allFees/created.length)*100)/100;let assigned=0;created.forEach((r,i)=>{const feeShare=i===created.length-1?Math.round((allFees-assigned)*100)/100:perPiece;r.price=Math.round((r.price+feeShare)*100)/100;assigned+=feeShare;});if(qrFee>0)created[0].qrFees=(Number(created[0].qrFees||0)+qrFee);if(debitFee>0)created[0].debitFees=(Number(created[0].debitFees||0)+debitFee);}
   initialPayments.forEach((entry,entryIndex)=>{
    let remaining=entry.gross;
-   created.forEach(r=>{const already=calcPaid(r), room=Math.max(0,Number(r.price)-already), allocated=Math.min(room,remaining);if(allocated>0){const p={id:id(),amount:allocated,method:entry.method,by:receivedBy,at:nowISO(),note:'Pago inicial '+(entryIndex+1)+(entry.fee?' · incluye recargo '+(entry.method==='Débito'?'débito':'transferencia')+' 3,5%':'') ,shiftId:activeShift()?.id||null};r.payments.push(p);payments.unshift({id:p.id,recordId:r.id,code:r.id,passenger,amount:allocated,method:p.method,by:receivedBy,at:p.at,note:p.note,shiftId:p.shiftId});remaining=Math.round((remaining-allocated)*100)/100;}});
+   created.forEach(r=>{const already=calcPaid(r), room=Math.max(0,Number(r.price)-already), allocated=Math.min(room,remaining);if(allocated>0){const p={id:id(),amount:allocated,method:entry.method,by:receivedBy,at:nowISO(),note:'Pago inicial '+(entryIndex+1)+(entry.fee?' · incluye recargo '+(entry.method==='Débito'?'débito':'QR')+(entry.method==='Débito'?' 3,15%':' 3,5%'):'') ,shiftId:activeShift()?.id||null};r.payments.push(p);payments.unshift({id:p.id,recordId:r.id,code:r.id,passenger,amount:allocated,method:p.method,by:receivedBy,at:p.at,note:p.note,shiftId:p.shiftId});remaining=Math.round((remaining-allocated)*100)/100;}});
   });
  }
  localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();if(cloudEnabled)syncCloud();
@@ -439,7 +434,7 @@ function deliverGroup(code,selectedOnly=false){
  }
 function editRecord(recordId){
  const r=records.find(x=>x.id===recordId);if(!r)return;
- $('editId').value=r.id;$('kind').value=r.kind;$('passenger').value=r.passenger;$('dni').value=r.dni||'';$('receivedBy').value=r.receivedBy||'';$('unitPrice').value=(r.unitPrice??r.price);$('stayDays').value=String(r.stayDays||1);$('packingPrice').value=r.packingPrice||0;$('pickupAt').value=r.pickupAt?new Date(r.pickupAt).toLocaleString('sv-SE').replace(' ','T').slice(0,16):'';$('price').value=r.price;$('qty').value='1';updatePriceTotal();$('initialPayment').value='';$('payment2Amount').value='';$('payment3Amount').value='';$('weight').value=r.weight||'';$('description').value=r.description||'';$('phone').value=r.phone||'';$('notes').value=r.notes||'';
+ $('editId').value=r.id;$('kind').value=r.kind;$('passenger').value=r.passenger;$('dni').value=r.dni||'';$('receivedBy').value=r.receivedBy||'';$('unitPrice').value=(r.unitPrice??r.price);$('stayDays').value=String(r.stayDays||1);$('packingPrice').value=r.packingPrice||0;$('pickupAt').value=r.pickupAt?new Date(r.pickupAt).toLocaleString('sv-SE').replace(' ','T').slice(0,16):'';$('price').value=r.price;$('qty').value='1';updatePriceTotal();$('initialPayment').value='';$('phone').value=r.phone||'';$('notes').value=r.notes||'';
  $('pickupChangeReason').value='';
  $('pickupChangeReasonWrap')?.classList.remove('hidden');
  $('formTitle').textContent='Editar bulto '+r.id+' (los pagos no se modifican aquí)';$('saveBtn').textContent='Guardar cambios';showTab('receive');
