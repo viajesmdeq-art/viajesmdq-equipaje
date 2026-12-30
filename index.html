@@ -539,7 +539,7 @@ function printBatchLabels(){
  const list=records.filter(r=>{const hay=[r.id,r.passenger,r.dni,r.ticket,r.ticketCode,r.groupCode].join(' ').toLowerCase();return(!q||hay.includes(q))&&(st==='all'||r.status===st)&&(kind==='all'||r.kind===kind)});
  if(!list.length){alert('No hay bultos para imprimir.');return}
  const groups=[...new Set(list.map(r=>r.groupCode||r.ticketCode||r.id))];if(groups.length===1){printGroupPack(groups[0]);return}
- if(!confirm('Hay '+groups.length+' grupos en los resultados. Se imprimirá cada ticket por duplicado y un recibo consolidado por grupo. ¿Continuar?'))return;
+ if(!confirm('Hay '+groups.length+' grupos en los resultados. Se imprimirán solamente dos copias de cada ticket de bulto. ¿Continuar?'))return;
  const w=window.open('','_blank');if(!w){alert('Permití ventanas emergentes para imprimir.');return}
  const docs=groups.map(code=>groupPrintHTML(code,true)).join('');w.document.write(printShell(docs,'Impresión de grupos Viajes MDQ'));w.document.close();
 }
@@ -607,7 +607,7 @@ function groupPrintHTML(code,duplicate=true){
   <p class="small">Conservá este recibo y verificá todos los números de ticket al retirar el equipaje.</p>
  </section>`;
 
- return labels+receipt;
+ return labels;
 }
  
 
@@ -670,7 +670,7 @@ window.onload=()=>{
 }
  
 function printGroupPack(code){
- const html=printShell(groupPrintHTML(code,true),'Tickets duplicados y recibo Viajes MDQ');
+ const html=printShell(groupPrintHTML(code,true),'Dos copias de tickets por bulto · Viajes MDQ');
  const frame=document.createElement('iframe');
  frame.title='Impresión de tickets Viajes MDQ';
  frame.setAttribute('aria-hidden','true');
