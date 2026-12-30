@@ -132,7 +132,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
  <section id="tab-payments" class="hidden">
   <div class="panel">
    <h2>Cobrar por código de grupo</h2>
-   <p class="sub">Buscá el código único del pasajero. El sistema reúne todos sus bultos, calcula la deuda total y permite combinar efectivo, transferencia, débito o crédito en un mismo cobro. La transferencia suma un 3,5% sobre el importe asignado a ese medio.</p>
+   <p class="sub">Buscá el código único del pasajero. El sistema reúne todos sus bultos, calcula la deuda total y permite combinar efectivo, transferencia, débito o crédito en un mismo cobro. La transferencia y el débito suman un recargo del 3,5% sobre el importe asignado a cada medio.</p>
    <div class="grid two">
     <div class="field"><label for="paymentGroupCode">Código único del grupo o número de ticket</label><input id="paymentGroupCode" list="paymentGroupCodes" placeholder="Ej. GRP-261026-ABCD" autocomplete="off" oninput="updateGroupPaymentPreview()"><datalist id="paymentGroupCodes"></datalist><small class="meta">Ingresá el código impreso en el comprobante del pasajero.</small></div>
     <div class="field"><label for="extraBy">Cobrado por</label><input id="extraBy" placeholder="Nombre del empleado"></div>
@@ -317,13 +317,13 @@ function syncStayDaysFromPickup(){const val=$('pickupAt')?.value;if(!val)return;
   pad(date.getHours())+':'+
   pad(date.getMinutes());
  }
-function paymentInputs(){return [{amount:Number($('initialPayment')?.value||0),method:$('payMethod')?.value||'Efectivo'},{amount:Number($('payment2Amount')?.value||0),method:$('payment2Method')?.value||'Transferencia'},{amount:Number($('payment3Amount')?.value||0),method:$('payment3Method')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>({...p,fee:p.method==='Transferencia'?Math.round(p.amount*0.035*100)/100:0,gross:Math.round((p.amount+(p.method==='Transferencia'?p.amount*0.035:0))*100)/100}))}
+function paymentInputs(){return [{amount:Number($('initialPayment')?.value||0),method:$('payMethod')?.value||'Efectivo'},{amount:Number($('payment2Amount')?.value||0),method:$('payment2Method')?.value||'Transferencia'},{amount:Number($('payment3Amount')?.value||0),method:$('payment3Method')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>{const fee=['Transferencia','Débito'].includes(p.method)?Math.round(p.amount*0.035*100)/100:0;return {...p,fee,gross:Math.round((p.amount+fee)*100)/100}})}
 function updatePaymentPreview(){
- const baseTotal=Number($('price')?.value||0), entries=paymentInputs(), fee=entries.reduce((s,p)=>s+p.fee,0), total=Math.round((baseTotal+fee)*100)/100, received=entries.reduce((sum,p)=>sum+p.gross,0), remaining=Math.max(0,Math.round((total-received)*100)/100);
+ const baseTotal=Number($('price')?.value||0), entries=paymentInputs(), transferFee=entries.filter(p=>p.method==='Transferencia').reduce((s,p)=>s+p.fee,0), debitFee=entries.filter(p=>p.method==='Débito').reduce((s,p)=>s+p.fee,0), fee=transferFee+debitFee, total=Math.round((baseTotal+fee)*100)/100, received=entries.reduce((sum,p)=>sum+p.gross,0), remaining=Math.max(0,Math.round((total-received)*100)/100);
  const el=$('paymentPreview');if(!el)return;
  let state=received<=0?'IMPAGO':received+0.009>=total?'PAGÓ · TOTAL CUBIERTO':'PAGO PARCIAL';
  el.className='notice '+(state==='PAGÓ · TOTAL CUBIERTO'?'oknotice':'');
- el.textContent='Estado de pago: '+state+' · Servicio '+money(baseTotal)+(fee>0?' · Recargo transferencia 3,5% '+money(fee):'')+' · Total a cobrar '+money(total)+' · Cobrado '+money(received)+(remaining>0?' · Falta cobrar '+money(remaining):' · Sin saldo pendiente');
+ el.innerHTML='Estado de pago: <b>'+state+'</b><br>Servicio '+money(baseTotal)+(transferFee>0?' · Recargo transferencia 3,5% '+money(transferFee):'')+(debitFee>0?' · Recargo débito 3,5% '+money(debitFee):'')+'<br><b>Total a cobrar '+money(total)+'</b> · Cobrado '+money(received)+(remaining>0?' · Falta cobrar '+money(remaining):' · Sin saldo pendiente');
 }
 function resetForm(){
  ['editId','passenger','dni','price','initialPayment','payment2Amount','payment3Amount','weight','description','phone','notes','pickupAt','pickupChangeReason'].forEach(k=>$(k).value='');
@@ -332,7 +332,7 @@ function resetForm(){
  $('formTitle').textContent='Registrar recepción de equipaje';$('saveBtn').textContent='✓ Registrar bultos y generar tickets';editingId=null;updatePriceTotal();
 }
 function saveRecord(){
- const passenger=$('passenger').value.trim(), receivedBy=(activeShift()?.employee||$('receivedBy').value).trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), transferFee=initialPayments.reduce((sum,p)=>sum+p.fee,0), total=Math.round((baseTotal+transferFee)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
+ const passenger=$('passenger').value.trim(), receivedBy=(activeShift()?.employee||$('receivedBy').value).trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), transferFee=initialPayments.filter(p=>p.method==='Transferencia').reduce((sum,p)=>sum+p.fee,0), debitFee=initialPayments.filter(p=>p.method==='Débito').reduce((sum,p)=>sum+p.fee,0), allFees=transferFee+debitFee, total=Math.round((baseTotal+allFees)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
  if(!passenger||!receivedBy||$('unitPrice').value===''){alert('Completá nombre del pasajero, recibido por y precio por bulto.');return}
  if(unitPrice<0||initialPayments.some(p=>p.amount<0)||initial>total+0.009){alert('Revisá los importes: los pagos ingresados no pueden superar el total del grupo ('+money(total)+').');return}
  if(initial>0&&!activeShift()){alert('Primero abrí la caja con el nombre del empleado responsable. Los pagos deben quedar asociados a un turno.');return}
@@ -357,10 +357,10 @@ function saveRecord(){
   records.unshift(r);created.push(r);
  }
  if(initialPayments.length){
-  if(transferFee>0){const perPiece=Math.round((transferFee/created.length)*100)/100;let assigned=0;created.forEach((r,i)=>{const feeShare=i===created.length-1?Math.round((transferFee-assigned)*100)/100:perPiece;r.price=Math.round((r.price+feeShare)*100)/100;assigned+=feeShare;});}
+  if(allFees>0){const perPiece=Math.round((allFees/created.length)*100)/100;let assigned=0;created.forEach((r,i)=>{const feeShare=i===created.length-1?Math.round((allFees-assigned)*100)/100:perPiece;r.price=Math.round((r.price+feeShare)*100)/100;assigned+=feeShare;});if(transferFee>0)created[0].transferFees=(Number(created[0].transferFees||0)+transferFee);if(debitFee>0)created[0].debitFees=(Number(created[0].debitFees||0)+debitFee);}
   initialPayments.forEach((entry,entryIndex)=>{
    let remaining=entry.gross;
-   created.forEach(r=>{const already=calcPaid(r), room=Math.max(0,Number(r.price)-already), allocated=Math.min(room,remaining);if(allocated>0){const p={id:id(),amount:allocated,method:entry.method,by:receivedBy,at:nowISO(),note:'Pago inicial '+(entryIndex+1)+(entry.fee?' · incluye recargo transferencia 3,5%':'') ,shiftId:activeShift()?.id||null};r.payments.push(p);payments.unshift({id:p.id,recordId:r.id,code:r.id,passenger,amount:allocated,method:p.method,by:receivedBy,at:p.at,note:p.note,shiftId:p.shiftId});remaining=Math.round((remaining-allocated)*100)/100;}});
+   created.forEach(r=>{const already=calcPaid(r), room=Math.max(0,Number(r.price)-already), allocated=Math.min(room,remaining);if(allocated>0){const p={id:id(),amount:allocated,method:entry.method,by:receivedBy,at:nowISO(),note:'Pago inicial '+(entryIndex+1)+(entry.fee?' · incluye recargo '+(entry.method==='Débito'?'débito':'transferencia')+' 3,5%':'') ,shiftId:activeShift()?.id||null};r.payments.push(p);payments.unshift({id:p.id,recordId:r.id,code:r.id,passenger,amount:allocated,method:p.method,by:receivedBy,at:p.at,note:p.note,shiftId:p.shiftId});remaining=Math.round((remaining-allocated)*100)/100;}});
   });
  }
  localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();if(cloudEnabled)syncCloud();
@@ -695,27 +695,27 @@ function findPaymentGroup(){
  const byTicket=records.find(r=>String(r.ticket||'').toLowerCase()===raw||String(r.id||'').toLowerCase()===raw);
  return byTicket?records.filter(r=>(r.groupCode||r.ticketCode||r.id)===(byTicket.groupCode||byTicket.ticketCode||byTicket.id)):[];
 }
-function extraPaymentInputs(){return [{amount:Number($('extraAmount')?.value||0),method:$('extraMethod')?.value||'Efectivo'},{amount:Number($('extraAmount2')?.value||0),method:$('extraMethod2')?.value||'Transferencia'},{amount:Number($('extraAmount3')?.value||0),method:$('extraMethod3')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>({...p,fee:p.method==='Transferencia'?Math.round(p.amount*0.035*100)/100:0,gross:Math.round((p.amount+(p.method==='Transferencia'?p.amount*0.035:0))*100)/100}))}
+function extraPaymentInputs(){return [{amount:Number($('extraAmount')?.value||0),method:$('extraMethod')?.value||'Efectivo'},{amount:Number($('extraAmount2')?.value||0),method:$('extraMethod2')?.value||'Transferencia'},{amount:Number($('extraAmount3')?.value||0),method:$('extraMethod3')?.value||'Débito'}].filter(p=>p.amount>0).map(p=>{const fee=['Transferencia','Débito'].includes(p.method)?Math.round(p.amount*0.035*100)/100:0;return {...p,fee,gross:Math.round((p.amount+fee)*100)/100}})}
 function updateGroupPaymentPreview(){
- const el=$('groupPaymentPreview');if(!el)return;const group=findPaymentGroup(),entries=extraPaymentInputs(),fee=entries.reduce((a,p)=>a+p.fee,0),gross=entries.reduce((a,p)=>a+p.gross,0);
+ const el=$('groupPaymentPreview');if(!el)return;const group=findPaymentGroup(),entries=extraPaymentInputs(),transferFee=entries.filter(p=>p.method==='Transferencia').reduce((a,p)=>a+p.fee,0),debitFee=entries.filter(p=>p.method==='Débito').reduce((a,p)=>a+p.fee,0),fee=transferFee+debitFee,gross=entries.reduce((a,p)=>a+p.gross,0);
  if(!group.length){el.className='notice';el.textContent='Ingresá un código de grupo válido para ver todos los bultos, el total y el saldo pendiente.';return}
  const service=group.reduce((a,r)=>a+Number(r.price||0),0),paid=group.reduce((a,r)=>a+calcPaid(r),0),due=Math.max(0,service-paid);
- el.className='notice '+(due<=.009?'oknotice':'');el.innerHTML=`<b>${esc(group[0].passenger)}</b> · Código <b>${esc(group[0].groupCode||group[0].ticketCode||group[0].id)}</b><br>${group.length} bulto(s) · Total del servicio: <b>${money(service)}</b><br>Pagado hasta ahora: ${money(paid)} · Saldo actual: <b>${money(due)}</b>${entries.length?`<hr style="border:0;border-top:1px solid #d7e2ee;margin:8px 0">Base de los pagos: ${money(entries.reduce((a,p)=>a+p.amount,0))}<br>Recargo transferencia 3,5%: ${money(fee)}<br><b>Total que se cobrará: ${money(gross)}</b>`:''}`;
+ el.className='notice '+(due<=.009?'oknotice':'');el.innerHTML=`<b>${esc(group[0].passenger)}</b> · Código <b>${esc(group[0].groupCode||group[0].ticketCode||group[0].id)}</b><br>${group.length} bulto(s) · Total del servicio: <b>${money(service)}</b><br>Pagado hasta ahora: ${money(paid)} · Saldo actual: <b>${money(due)}</b>${entries.length?`<hr style="border:0;border-top:1px solid #d7e2ee;margin:8px 0">Base de los pagos: ${money(entries.reduce((a,p)=>a+p.amount,0))}${transferFee>0?`<br>Recargo transferencia 3,5%: ${money(transferFee)}`:''}${debitFee>0?`<br>Recargo débito 3,5%: ${money(debitFee)}`:''}<br><b>Total que se cobrará: ${money(gross)}</b>`:''}`;
 }
 function addPayment(){
  const group=findPaymentGroup(),entries=extraPaymentInputs(),by=$('extraBy').value.trim()||localStorage.getItem(EMPKEY)||'No especificado';
  if(!group.length){alert('Ingresá un código de grupo válido o el número de uno de sus tickets.');return}if(!entries.length){alert('Ingresá al menos un importe de pago mayor que cero.');return}
  const sh=activeShift();if(!sh){alert('Primero abrí la caja con el nombre del empleado responsable.');return}
- const code=group[0].groupCode||group[0].ticketCode||group[0].id, serviceBefore=group.reduce((a,r)=>a+Number(r.price||0),0), paidBefore=group.reduce((a,r)=>a+calcPaid(r),0),dueBefore=Math.max(0,serviceBefore-paidBefore),feeTotal=entries.reduce((a,p)=>a+p.fee,0),grossTotal=entries.reduce((a,p)=>a+p.gross,0);
+ const code=group[0].groupCode||group[0].ticketCode||group[0].id, serviceBefore=group.reduce((a,r)=>a+Number(r.price||0),0), paidBefore=group.reduce((a,r)=>a+calcPaid(r),0),dueBefore=Math.max(0,serviceBefore-paidBefore),feeTotal=entries.reduce((a,p)=>a+p.fee,0),transferFee=entries.filter(p=>p.method==='Transferencia').reduce((a,p)=>a+p.fee,0),debitFee=entries.filter(p=>p.method==='Débito').reduce((a,p)=>a+p.fee,0),grossTotal=entries.reduce((a,p)=>a+p.gross,0);
  if(grossTotal>dueBefore+feeTotal+0.009){alert('El cobro ingresado ('+money(grossTotal)+') supera la deuda del grupo más el recargo de transferencia ('+money(dueBefore+feeTotal)+'). Revisá los importes.');return}
- if(feeTotal>0){const first=group[0];first.price=Math.round((Number(first.price||0)+feeTotal)*100)/100;first.transferFees=(Number(first.transferFees||0)+feeTotal);}
+ if(feeTotal>0){const first=group[0];first.price=Math.round((Number(first.price||0)+feeTotal)*100)/100;first.transferFees=(Number(first.transferFees||0)+transferFee);first.debitFees=(Number(first.debitFees||0)+debitFee);}
  const serviceAfter=group.reduce((a,r)=>a+Number(r.price||0),0),paidAfter=group.reduce((a,r)=>a+calcPaid(r),0),dueAfter=Math.max(0,serviceAfter-paidAfter);
- if(grossTotal>dueAfter+0.009){if(!confirm('El cobro supera el saldo del grupo ('+money(dueAfter)+'). ¿Querés registrar igual?')){if(feeTotal>0){group[0].price=Math.round((Number(group[0].price||0)-feeTotal)*100)/100;group[0].transferFees=Math.max(0,Number(group[0].transferFees||0)-feeTotal)}return}}
+ if(grossTotal>dueAfter+0.009){if(!confirm('El cobro supera el saldo del grupo ('+money(dueAfter)+'). ¿Querés registrar igual?')){if(feeTotal>0){group[0].price=Math.round((Number(group[0].price||0)-feeTotal)*100)/100;group[0].transferFees=Math.max(0,Number(group[0].transferFees||0)-transferFee);group[0].debitFees=Math.max(0,Number(group[0].debitFees||0)-debitFee)}return}}
  let paymentCount=0;
  entries.forEach((entry,entryIndex)=>{
   let remaining=entry.gross;
   for(const piece of group){if(remaining<=0.009)break;const room=balance(piece),allocated=Math.min(room,remaining);if(allocated<=0)continue;
-   const p={id:id(),amount:Math.round(allocated*100)/100,method:entry.method,by,at:nowISO(),note:'Pago de grupo '+code+' · medio '+(entryIndex+1)+(entry.fee?' · incluye recargo transferencia 3,5% ('+money(entry.fee)+')':''),shiftId:sh.id};piece.payments=piece.payments||[];piece.payments.push(p);payments.unshift({id:p.id,recordId:piece.id,code,groupCode:code,passenger:piece.passenger,amount:p.amount,method:p.method,by,at:p.at,note:p.note,shiftId:p.shiftId});remaining=Math.round((remaining-allocated)*100)/100;paymentCount++;
+   const p={id:id(),amount:Math.round(allocated*100)/100,method:entry.method,by,at:nowISO(),note:'Pago de grupo '+code+' · medio '+(entryIndex+1)+(entry.fee?' · incluye recargo '+(entry.method==='Débito'?'débito':'transferencia')+' 3,5% ('+money(entry.fee)+')':''),shiftId:sh.id};piece.payments=piece.payments||[];piece.payments.push(p);payments.unshift({id:p.id,recordId:piece.id,code,groupCode:code,passenger:piece.passenger,amount:p.amount,method:p.method,by,at:p.at,note:p.note,shiftId:p.shiftId});remaining=Math.round((remaining-allocated)*100)/100;paymentCount++;
   }
  });
  ['extraAmount','extraAmount2','extraAmount3'].forEach(k=>$(k).value='');persistLocal();renderPaymentSelect();renderPayments();renderRecords();updateDashboard();if(cloudEnabled)syncCloud();
