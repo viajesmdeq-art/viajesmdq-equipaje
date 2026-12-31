@@ -67,7 +67,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
     <div class="field"><label for="pickupAt">Fecha y hora prevista de retiro</label><input id="pickupAt" type="datetime-local" onchange="syncStayDaysFromPickup()"><small class="meta">La fecha y hora de ingreso se registran automáticamente al guardar.</small></div>
     <div class="field hidden" id="pickupChangeReasonWrap"><label for="pickupChangeReason">Motivo de reprogramación *</label><input id="pickupChangeReason" placeholder="Ej. Cambio de pasaje"></div>
     <div class="field"><label for="price">Total del servicio ($ ARS)</label><input id="price" type="number" min="0" step="0.01" placeholder="Se calcula automáticamente" readonly></div>
-    <div class="field"><label for="initialPayment">Importe del pago ($ ARS)</label><input id="initialPayment" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
+    <div class="field"><label style="display:flex;align-items:center;gap:8px"><input id="noInitialPayment" type="checkbox" onchange="toggleNoInitialPayment()" style="width:18px;height:18px"> El cliente no pagó (registrar sin cobrar)</label><small class="meta">Marcá esta opción para guardar el bolso sin ingresar un pago. El ticket indicará NO PAGÓ.</small></div><div class="field"><label for="initialPayment">Importe del pago ($ ARS)</label><input id="initialPayment" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" oninput="updatePaymentPreview()"></div>
     <div class="field"><label for="payMethod">Medio de pago <span id="payMethodFeeHint" class="fee-hint"></span></label><select id="payMethod" onchange="updatePaymentPreview()"><option>Efectivo</option><option>QR</option><option>Transferencia</option><option>Débito</option></select></div>
     <div class="field"><label for="phone">Teléfono de contacto (opcional)</label><input id="phone" type="tel" autocomplete="tel" placeholder="Teléfono"></div>
    </div>
@@ -312,7 +312,8 @@ function syncStayDaysFromPickup(){const val=$('pickupAt')?.value;if(!val)return;
   pad(date.getHours())+':'+
   pad(date.getMinutes());
  }
-function paymentInputs(){const amount=Number($('initialPayment')?.value||0),method=$('payMethod')?.value||'Efectivo';if(amount<=0)return [];const rate=method==='QR'?0.035:method==='Débito'?0.0315:0,fee=Math.round(amount*rate*100)/100;return [{amount,method,fee,gross:Math.round((amount+fee)*100)/100}]}
+function toggleNoInitialPayment(){const noPay=$('noInitialPayment')?.checked===true,input=$('initialPayment');if(input){if(noPay)input.value='0';input.disabled=noPay;}updatePaymentPreview();}
+function paymentInputs(){const amount=Number($('initialPayment')?.value||0),method=$('payMethod')?.value||'Efectivo';if($('noInitialPayment')?.checked===true||amount<=0)return [];const rate=method==='QR'?0.035:method==='Débito'?0.0315:0,fee=Math.round(amount*rate*100)/100;return [{amount,method,fee,gross:Math.round((amount+fee)*100)/100}]}
 function updatePaymentPreview(){
  const method=$('payMethod')?.value||'Efectivo',amount=Number($('initialPayment')?.value||0),hint=$('payMethodFeeHint'),rate=method==='QR'?0.035:method==='Débito'?0.0315:0,fee=Math.round(amount*rate*100)/100,totalWithFee=Math.round((amount+fee)*100)/100;
  if(hint)hint.textContent=rate?(amount>0?'RECARGO '+(rate*100).toLocaleString('es-AR')+'% · '+money(fee)+' · TOTAL '+money(totalWithFee):'RECARGO '+(rate*100).toLocaleString('es-AR')+'%'):'';
@@ -323,12 +324,13 @@ function updatePaymentPreview(){
  el.innerHTML='Estado de pago: <b>'+state+'</b><br>Servicio '+money(baseTotal)+(fee>0?' · Recargo '+(rate*100).toLocaleString('es-AR')+'% '+money(fee):'')+'<br><b>Total a cobrar '+money(total)+'</b> · Cobrado '+money(received)+(remaining>0?' · Falta cobrar '+money(remaining):' · Sin saldo pendiente');
 }
 function resetForm(){
- ['editId','passenger','dni','price','initialPayment','phone','notes','pickupAt','pickupChangeReason'].forEach(k=>$(k).value='');
+ ['editId','passenger','dni','price','initialPayment','phone','notes','pickupAt','pickupChangeReason'].forEach(k=>$(k).value='');$('noInitialPayment').checked=false;$('initialPayment').disabled=false;
  $('pickupChangeReasonWrap')?.classList.add('hidden');
  $('unitPrice').value='4000';$('stayDays').value='1';$('packingPrice').value='0';$('qty').value='1';$('kind').value='Valija';$('payMethod').value='Efectivo';$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
  $('formTitle').textContent='Registrar recepción de equipaje';$('saveBtn').textContent='✓ Registrar bultos y generar tickets';editingId=null;updatePriceTotal();
 }
 function saveRecord(){
+ if($('noInitialPayment')?.checked){$('initialPayment').value='0';$('initialPayment').disabled=true;}
  const passenger=$('passenger').value.trim(), receivedBy=(activeShift()?.employee||$('receivedBy').value).trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), qrFee=initialPayments.filter(p=>p.method==='QR').reduce((sum,p)=>sum+p.fee,0), debitFee=initialPayments.filter(p=>p.method==='Débito').reduce((sum,p)=>sum+p.fee,0), allFees=qrFee+debitFee, total=Math.round((baseTotal+allFees)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
  if(!passenger||!receivedBy||$('unitPrice').value===''){alert('Completá nombre del pasajero, recibido por y precio por bulto.');return}
  if(unitPrice<0||initialPayments.some(p=>p.amount<0)||initial>total+0.009){alert('Revisá los importes: los pagos ingresados no pueden superar el total del grupo ('+money(total)+').');return}
