@@ -352,7 +352,7 @@ function saveRecord(){
  const created=[], sharedCode=groupCode();
  for(let i=0;i<qty;i++){
   const receivedAt=nowISO(), piecePacking=i===0?packingPrice:0, pieceTotal=Math.round((unitPrice*stayDays+piecePacking+Number.EPSILON)*100)/100;
-  const r={id:id(),ticket:nextTicket(),kind:$('kind').value,passenger,dni:$('dni').value.trim(),ticketCode:sharedCode,groupCode:sharedCode,receivedBy,price:pieceTotal,unitPrice,stayDays,packingPrice:piecePacking,pickupAt,quantity:1,batchQuantity:qty,batchIndex:i+1,weight:$('weight').value,description:$('description').value.trim(),phone:$('phone').value.trim(),notes:$('notes').value.trim(),receivedAt,deliveredAt:null,deliveredBy:'',status:'stored',payments:[]};
+  const r={id:id(),ticket:nextTicket(),kind:$('kind').value,passenger,dni:$('dni').value.trim(),ticketCode:sharedCode,groupCode:sharedCode,receivedBy,price:pieceTotal,unitPrice,stayDays,packingPrice:piecePacking,pickupAt,quantity:1,batchQuantity:qty,batchIndex:i+1,weight:$('weight')?.value||'',description:$('description')?.value?.trim()||'',phone:$('phone').value.trim(),notes:$('notes').value.trim(),receivedAt,deliveredAt:null,deliveredBy:'',status:'stored',payments:[]};
   records.unshift(r);created.push(r);
  }
  if(initialPayments.length){
