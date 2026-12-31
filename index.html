@@ -75,7 +75,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
    <div class="notice" style="margin-top:12px">Antes de guardar, verificá el nombre y los precios por bulto y embalaje. No guardes datos innecesarios del documento del pasajero.</div>
    <div class="notice oknotice" id="priceBreakdown">1 bulto × $ 0 + embalaje = $ 0</div>
    <div class="notice" id="paymentPreview" aria-live="polite">Estado de pago: IMPAGO · Recibido $ 0 de $ 0</div>
-   <div class="actions"><button class="primary" id="saveBtn" onclick="saveRecord()">✓ Registrar bultos y generar tickets</button><button class="secondary" onclick="resetForm()">Limpiar formulario</button></div>
+   <div class="actions"><button type="button" class="primary" id="saveBtn" onclick="mdqSaveRecord()">✓ Registrar bultos y generar tickets</button><button class="secondary" onclick="resetForm()">Limpiar formulario</button></div>
    <input id="editId" type="hidden">
   </div>
  </section>
@@ -367,6 +367,21 @@ function saveRecord(){
  showTab('inventory');
  if(confirm('¿Querés imprimir ahora los tickets y el recibo de esta recepción?'))printGroupPack(sharedCode);
 }
+
+function mdqSaveRecord(){
+ const button=$('saveBtn');
+ if(button){button.disabled=true;button.textContent='Guardando…';}
+ try{
+  if(typeof saveRecord!=='function')throw new Error('No se cargó la función de guardado.');
+  saveRecord();
+ }catch(error){
+  console.error('Error al registrar equipaje:',error);
+  alert('No se pudo registrar el equipaje. Detalle: '+(error?.message||String(error)));
+ }finally{
+  if(button){button.disabled=false;button.textContent=$('editId').value?'Guardar cambios':'✓ Registrar bultos y generar tickets';}
+ }
+}
+
 function renderRecords(){
  const q=($('search')?.value||'').trim().toLowerCase(), st=$('statusFilter')?.value||'all', kind=$('kindFilter')?.value||'all';
  const filtered=records.filter(r=>{const hay=[r.id,r.passenger,r.dni,r.phone,r.ticket,r.ticketCode,r.groupCode,r.description,r.notes].join(' ').toLowerCase();return(!q||hay.includes(q))&&(st==='all'||r.status===st)&&(kind==='all'||r.kind===kind)}).sort((a,b)=>String(b.receivedAt||'').localeCompare(String(a.receivedAt||'')));
