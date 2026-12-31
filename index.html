@@ -25,7 +25,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 .shift-card-title small{display:block;color:var(--muted);font-size:11px;font-weight:500}
 @media(min-width:650px){.wrap{padding:22px 18px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.searchrow{grid-template-columns:2fr 1fr 1fr}.modalback{align-items:center}.recordgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media print{.top,.tabs,.actions,.no-print,.foot{display:none!important}body{background:#fff;padding:0}.wrap{max-width:none;padding:0}.panel,.record{box-shadow:none;break-inside:avoid}.record{border:1px solid #aaa}.stats{grid-template-columns:repeat(4,1fr)}}
-<style>.fee-hint{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:5px;background:#e8f1ff;color:#174a85;font-size:11px;font-weight:700;white-space:nowrap}</style>
+.fee-hint{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:5px;background:#e8f1ff;color:#174a85;font-size:11px;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -313,9 +313,9 @@ function syncStayDaysFromPickup(){const val=$('pickupAt')?.value;if(!val)return;
   pad(date.getMinutes());
  }
 function toggleNoInitialPayment(){const noPay=$('noInitialPayment')?.checked===true,input=$('initialPayment');if(input){if(noPay)input.value='0';input.disabled=noPay;}updatePaymentPreview();}
-function paymentInputs(){const amount=Number($('initialPayment')?.value||0),method=$('payMethod')?.value||'Efectivo';if($('noInitialPayment')?.checked===true||amount<=0)return [];const rate=method==='QR'?0.035:method==='Débito'?0.0315:0,fee=Math.round(amount*rate*100)/100;return [{amount,method,fee,gross:Math.round((amount+fee)*100)/100}]}
+function paymentInputs(){const amount=Number($('initialPayment')?.value||0),method=$('payMethod')?.value||'Efectivo';if($('noInitialPayment')?.checked===true||amount<=0)return [];const rate=['QR','Transferencia','Débito'].includes(method)?0.035:0,fee=Math.round(amount*rate*100)/100;return [{amount,method,fee,gross:Math.round((amount+fee)*100)/100}]}
 function updatePaymentPreview(){
- const method=$('payMethod')?.value||'Efectivo',amount=Number($('initialPayment')?.value||0),hint=$('payMethodFeeHint'),rate=method==='QR'?0.035:method==='Débito'?0.0315:0,fee=Math.round(amount*rate*100)/100,totalWithFee=Math.round((amount+fee)*100)/100;
+ const method=$('payMethod')?.value||'Efectivo',amount=Number($('initialPayment')?.value||0),hint=$('payMethodFeeHint'),rate=['QR','Transferencia','Débito'].includes(method)?0.035:0,fee=Math.round(amount*rate*100)/100,totalWithFee=Math.round((amount+fee)*100)/100;
  if(hint)hint.textContent=rate?(amount>0?'RECARGO '+(rate*100).toLocaleString('es-AR')+'% · '+money(fee)+' · TOTAL '+money(totalWithFee):'RECARGO '+(rate*100).toLocaleString('es-AR')+'%'):'';
  const baseTotal=Number($('price')?.value||0),entries=paymentInputs(),total=Math.round((baseTotal+fee)*100)/100,received=entries.reduce((sum,p)=>sum+p.gross,0),remaining=Math.max(0,Math.round((total-received)*100)/100);
  const el=$('paymentPreview');if(!el)return;
@@ -329,7 +329,7 @@ function resetForm(){
  $('unitPrice').value='4000';$('stayDays').value='1';$('packingPrice').value='0';$('qty').value='1';$('kind').value='Valija';$('payMethod').value='Efectivo';$('receivedBy').value=activeShift()?.employee||localStorage.getItem(EMPKEY)||'';
  $('formTitle').textContent='Registrar recepción de equipaje';$('saveBtn').textContent='✓ Registrar bultos y generar tickets';editingId=null;updatePriceTotal();
 }
-function saveRecord(){
+async function saveRecord(){
  if($('noInitialPayment')?.checked){$('initialPayment').value='0';$('initialPayment').disabled=true;}
  const passenger=$('passenger').value.trim(), receivedBy=(activeShift()?.employee||$('receivedBy').value).trim(), unitPrice=Number($('unitPrice').value), stayDays=Math.max(1,Math.min(365,parseInt($('stayDays').value||'1',10)||1)), packingPrice=Math.max(0,Number($('packingPrice').value||0)), qty=Math.max(1,Math.min(46,parseInt($('qty').value||'1',10)||1)), baseTotal=Number($('price').value), initialPayments=paymentInputs(), qrFee=initialPayments.filter(p=>p.method==='QR').reduce((sum,p)=>sum+p.fee,0), debitFee=initialPayments.filter(p=>p.method==='Débito').reduce((sum,p)=>sum+p.fee,0), allFees=qrFee+debitFee, total=Math.round((baseTotal+allFees)*100)/100, initial=initialPayments.reduce((sum,p)=>sum+p.gross,0), pickupAt=$('pickupAt').value?new Date($('pickupAt').value).toISOString():null;
  if(!passenger||!receivedBy||$('unitPrice').value===''){alert('Completá nombre del pasajero, recibido por y precio por bulto.');return}
@@ -347,7 +347,7 @@ function saveRecord(){
    r.pickupChanges.push({from:oldPickupAt,to:newPickupAt,reason,at:nowISO(),by:receivedBy});
   }
   Object.assign(r,{kind:$('kind').value,passenger,dni:$('dni').value.trim(),receivedBy,price:unitPrice*stayDays+packingPrice,unitPrice,stayDays,packingPrice,pickupAt,phone:$('phone').value.trim(),notes:$('notes').value.trim(),updatedAt:nowISO()});
-  localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();if(cloudEnabled)syncCloud();alert('Registro actualizado.');showTab('inventory');return;
+  localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();const cloudOk=cloudEnabled?await syncCloud():null;alert(cloudEnabled&&!cloudOk?'Registro actualizado en este dispositivo, pero no se pudo confirmar la sincronización con la nube. Revisá la conexión antes de usar el otro equipo.':'Registro actualizado'+(cloudEnabled?' y sincronizado.':' en este dispositivo.'));showTab('inventory');return;
  }
  const created=[], sharedCode=groupCode();
  for(let i=0;i<qty;i++){
@@ -362,18 +362,18 @@ function saveRecord(){
    created.forEach(r=>{const already=calcPaid(r), room=Math.max(0,Number(r.price)-already), allocated=Math.min(room,remaining);if(allocated>0){const p={id:id(),amount:allocated,method:entry.method,by:receivedBy,at:nowISO(),note:'Pago inicial '+(entryIndex+1)+(entry.fee?' · incluye recargo '+(entry.method==='Débito'?'débito':'QR')+(entry.method==='Débito'?' 3,15%':' 3,5%'):'') ,shiftId:activeShift()?.id||null};r.payments.push(p);payments.unshift({id:p.id,recordId:r.id,code:r.id,passenger,amount:allocated,method:p.method,by:receivedBy,at:p.at,note:p.note,shiftId:p.shiftId});remaining=Math.round((remaining-allocated)*100)/100;}});
   });
  }
- localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();if(cloudEnabled)syncCloud();
- alert('Se registraron '+created.length+' bulto(s). Cada uno tiene un ticket único.');
+ localStorage.setItem(EMPKEY,receivedBy);persistLocal();resetForm();updateDashboard();renderRecords();renderPaymentSelect();const cloudOk=cloudEnabled?await syncCloud():null;
+ alert('Se registraron '+created.length+' bulto(s). Cada uno tiene un ticket único.'+(cloudEnabled&&!cloudOk?' Quedaron guardados en este dispositivo, pero no se pudo confirmar la nube. Revisá la conexión antes de usar el otro equipo.':cloudEnabled?' Sincronización con la nube confirmada.':' Guardados en este dispositivo.'));
  showTab('inventory');
  if(confirm('¿Querés imprimir ahora los tickets y el recibo de esta recepción?'))printGroupPack(sharedCode);
 }
 
-function mdqSaveRecord(){
+async function mdqSaveRecord(){
  const button=$('saveBtn');
  if(button){button.disabled=true;button.textContent='Guardando…';}
  try{
   if(typeof saveRecord!=='function')throw new Error('No se cargó la función de guardado.');
-  saveRecord();
+  await saveRecord();
  }catch(error){
   console.error('Error al registrar equipaje:',error);
   alert('No se pudo registrar el equipaje. Detalle: '+(error?.message||String(error)));
@@ -1867,17 +1867,7 @@ function buscarEquipajePorDNI(contenido) {
   });
  }
                         
-async function stopMDQScanner() {
-  if (!mdqScanner) return;
-  const scanner = mdqScanner;
-  mdqScanner = null;
-  try {
-    if (scanner.isScanning) await scanner.stop();
-  } catch (e) {}
-  try {
-    await scanner.clear();
-  } catch (e) {}
-}
+
 
 
 
